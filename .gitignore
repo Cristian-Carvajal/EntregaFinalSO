@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*:Zone.Identifier
+# Lecturas del curso: material con derechos de autor, no se redistribuye en el repositorio
+# (el PDF de la propuesta del equipo sí se incluye)
+docs/lecturas/concurrencia/
+docs/lecturas/unidades1y2/
+# Credenciales
+.env

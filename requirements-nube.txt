@@ -1,0 +1,3 @@
+# Solo para E6 (local contra nube). Opcional: sin credenciales, E6 compara únicamente modelos locales.
+anthropic         # SDK oficial de Claude; credencial: 'ant auth login' o ANTHROPIC_API_KEY
+google-genai      # SDK oficial de Gemini; credencial: GEMINI_API_KEY

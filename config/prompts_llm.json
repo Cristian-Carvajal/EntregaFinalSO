@@ -1,0 +1,8 @@
+{
+  "_descripcion": "Prompts fijos para E4/E5. Piden textos largos para que la generación llegue al tope num_predict y todas las corridas generen un número de tokens comparable.",
+  "prompts": [
+    {"id": "p1", "texto": "Explica en un ensayo largo y detallado, con varios párrafos, cómo un sistema operativo administra la memoria virtual: paginación, tablas de páginas, TLB y reemplazo de páginas."},
+    {"id": "p2", "texto": "Escribe una guía extensa, paso a paso y con ejemplos, sobre cómo funcionan los hilos, los candados (locks) y las variables de condición en un programa concurrente."},
+    {"id": "p3", "texto": "Redacta un informe largo sobre la historia de las tarjetas gráficas y por qué hoy se usan para entrenar y ejecutar modelos de inteligencia artificial. Desarrolla cada idea en varios párrafos."}
+  ]
+}
