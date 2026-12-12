@@ -22,6 +22,9 @@ uno en la nube (Gemini) por tipo de tarea, como recomendó el profesor.
 
 Los puntos 1, 3, 4 y 5 registran además reloj, temperatura, potencia y uso de CPU (`scripts/telemetry.py`).
 
+Mediciones adicionales en un tercer equipo (RTX 5070: Tensor Cores, modelo de 8B y energía de la CPU):
+[docs/anexo_rtx5070.md](docs/anexo_rtx5070.md).
+
 ## Requisitos
 
 - Linux x86_64 con GPU NVIDIA y driver instalado (`nvidia-smi` funciona), o WSL2 con el driver de NVIDIA en Windows.

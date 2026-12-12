@@ -1,0 +1,46 @@
+{
+  "equipo": {
+    "host": "DavidArango",
+    "fecha": "2026-12-11T23:39:15",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "python": "3.12.16",
+    "wsl": true,
+    "os": "Ubuntu 26.04.1 LTS",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 5070, 621.40, 12227 MiB",
+    "energia_ac": "desconocido",
+    "perfil_energia": "desconocido"
+  },
+  "nvml": {
+    "nombre": "NVIDIA GeForce RTX 5070",
+    "driver": "621.40",
+    "cuda_driver": "13.5",
+    "vram_total_mib": 12227,
+    "sm_mhz_max": 3090,
+    "mem_mhz_max": 14001,
+    "limite_potencia_w": 250.0,
+    "pcie_gen_actual": 4,
+    "pcie_ancho_actual": 16,
+    "pcie_gen_max": 4
+  },
+  "reposo": {
+    "segundos": 30.0,
+    "muestras": 60,
+    "pstate_mas_frecuente": "P0",
+    "pstates_vistos": [
+      "P0"
+    ],
+    "potencia_w_mediana": 24.53,
+    "sm_mhz_mediana": 832.0,
+    "temp_c_mediana": 42.0,
+    "vram_usada_mib_mediana": 1250.0
+  },
+  "cuda": {
+    "torch": "2.15.0+cu132",
+    "cuda_runtime": "13.2",
+    "disponible": true,
+    "capacidad_computo": "12.0",
+    "multiprocesadores_sm": 48,
+    "vram_total_mib": 12199
+  }
+}

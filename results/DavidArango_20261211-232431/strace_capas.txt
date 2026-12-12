@@ -1,0 +1,11 @@
+== Bibliotecas del driver de usuario que carga el programa con GPU ==
+/usr/lib/wsl/lib/libcuda.so.1
+/usr/lib/wsl/lib/libdxcore.so
+/usr/lib/wsl/drivers/nv_dispi.inf_amd64_a627cd0923d8a1e4/libcuda.so.1.1
+/usr/lib/wsl/lib/libnvidia-ml.so.1
+== Archivos de dispositivo que abre ==
+programa con GPU: /dev/dxg 
+programa sin GPU: ninguno
+== Llamadas ioctl a esos archivos ==
+programa con GPU: 528
+programa sin GPU: 0

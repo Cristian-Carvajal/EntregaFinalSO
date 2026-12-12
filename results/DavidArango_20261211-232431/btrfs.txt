@@ -1,0 +1,3 @@
+Carpeta de modelos: /home/usuario/.ollama/models
+Sistema de archivos: ext4
+No es Btrfs: el punto 6 aplica en el equipo con Fedora.
