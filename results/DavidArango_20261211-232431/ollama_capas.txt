@@ -1,0 +1,8 @@
+Registro del servidor de Ollama: capas en la GPU, en orden de carga (punto 5 y luego punto 7):
+llama3.2:3b, gemma3:4b, llama3.1:8b
+load_tensors: offloaded 29/29 layers to GPU
+load_tensors: offloaded 35/35 layers to GPU
+load_tensors: offloaded 33/33 layers to GPU
+load_tensors: offloaded 29/29 layers to GPU
+load_tensors: offloaded 35/35 layers to GPU
+load_tensors: offloaded 33/33 layers to GPU

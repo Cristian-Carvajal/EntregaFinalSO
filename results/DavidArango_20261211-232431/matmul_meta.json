@@ -1,0 +1,21 @@
+{
+  "equipo": {
+    "host": "DavidArango",
+    "fecha": "2026-12-11T23:25:21",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "python": "3.12.16",
+    "wsl": true,
+    "os": "Ubuntu 26.04.1 LTS",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 5070, 621.40, 12227 MiB",
+    "energia_ac": "desconocido",
+    "perfil_energia": "desconocido"
+  },
+  "torch": "2.15.0+cu132",
+  "hilos_cpu": 6,
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "capacidad_computo": "12.0",
+  "tf32_soportado": true,
+  "reps": 10,
+  "warmup": 3
+}

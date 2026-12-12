@@ -1,0 +1,39 @@
+{
+  "equipo": {
+    "host": "DavidArango",
+    "fecha": "2026-12-11T23:24:59",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "python": "3.12.16",
+    "wsl": true,
+    "os": "Ubuntu 26.04.1 LTS",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 5070, 621.40, 12227 MiB",
+    "energia_ac": "desconocido",
+    "perfil_energia": "desconocido"
+  },
+  "gib_pedidos": 2.0,
+  "vram_usada_antes_mib": 2050,
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "capacidad_computo": "12.0",
+  "sm": 48,
+  "vram_total_cuda_mib": 12199,
+  "vram_libre_cuda_mib": 11017,
+  "vram_usada_con_contexto_mib": 2202,
+  "t_reserva_s": 0.041,
+  "vram_usada_reservado_mib": 4294,
+  "proceso_con_reserva": {
+    "lista_disponible": true,
+    "procesos_en_gpu": 1,
+    "este_proceso_listado": true,
+    "vram_de_este_proceso_mib": null
+  },
+  "vram_usada_liberado_mib": 2223,
+  "proceso_tras_liberar": {
+    "lista_disponible": true,
+    "procesos_en_gpu": 1,
+    "este_proceso_listado": true,
+    "vram_de_este_proceso_mib": null
+  },
+  "contexto_cuda_mib": 152,
+  "incremento_por_reserva_mib": 2092
+}
