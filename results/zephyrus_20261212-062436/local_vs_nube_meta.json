@@ -1,0 +1,95 @@
+{
+  "equipo": {
+    "host": "zephyrus",
+    "fecha": "2026-12-12T06:43:10",
+    "kernel": "7.2.5-200.fc44.x86_64",
+    "python": "3.12.16",
+    "wsl": false,
+    "os": "Fedora Linux 44 (KDE Plasma Desktop Edition)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU, 615.71.09, 8188 MiB",
+    "energia_ac": "1",
+    "perfil_energia": "desconocido"
+  },
+  "args": {
+    "out": null,
+    "host": "http://127.0.0.1:11434",
+    "providers": [
+      "ollama:llama3.2:3b",
+      "ollama:gemma3:4b",
+      "ollama:qwen2.5-coder:7b"
+    ],
+    "reps": 3,
+    "max_tokens": 256,
+    "pausa_nube": 4.0,
+    "claude_effort": "medium",
+    "tareas": "/home/jhomar/Escritorio/EntregaFinalSO/config/tareas_eval.json"
+  },
+  "precios": {
+    "_descripcion": "Precios usados por el punto 7 para calcular el costo por tarea. Antes de la corrida final, el equipo debe volver a consultar las fuentes y actualizar 'fecha_consulta'. Precios de API en USD por millón de tokens (MTok).",
+    "nube": {
+      "claude-opus-5-5": {
+        "entrada_usd_mtok": 4.0,
+        "salida_usd_mtok": 20.0,
+        "fuente": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "fecha_consulta": "2026-12-11"
+      },
+      "claude-sonnet-5-5": {
+        "entrada_usd_mtok": 2.0,
+        "salida_usd_mtok": 10.0,
+        "fuente": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "fecha_consulta": "2026-12-11"
+      },
+      "claude-haiku-5-5": {
+        "entrada_usd_mtok": 0.1,
+        "salida_usd_mtok": 0.5,
+        "nota": "prompts de hasta 100.000 tokens",
+        "fuente": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "fecha_consulta": "2026-12-11"
+      },
+      "gemini-3.8-flash": {
+        "entrada_usd_mtok": 0.75,
+        "salida_usd_mtok": 3.75,
+        "nota": "tiene nivel gratuito; según la página, sube a 1.50/7.50 el 2027-01-01",
+        "fuente": "https://aistudio.google.com/docs/pricing",
+        "fecha_consulta": "2026-12-11"
+      },
+      "gemini-3.5-flash-lite": {
+        "entrada_usd_mtok": 0.3,
+        "salida_usd_mtok": 2.5,
+        "nota": "tiene nivel gratuito; la salida incluye los tokens de razonamiento",
+        "fuente": "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite",
+        "fecha_consulta": "2026-12-11"
+      }
+    },
+    "local": {
+      "tarifa_energia_cop_kwh": 1062.8,
+      "_nota_tarifa": "Referencia pública, no la factura del equipo: costo unitario residencial de EPM, noviembre de 2026, nivel I, activos de EPM (estrato 4: sin subsidio ni contribución). https://www.epm.com.co/content/dam/epm/clientes-y-usuarios/energia/tarifas-energia/Tarifas%202026/11.PublicacionTarifasNoviembre182026_ANT_OM.pdf",
+      "tasa_cop_por_usd": 3530.93,
+      "_nota_tasa": "TRM vigente el 2026-12-11 (Superintendencia Financiera, en datos.gov.co): https://www.datos.gov.co/resource/32sa-8pi3.json"
+    }
+  },
+  "proveedores": {
+    "ollama:llama3.2:3b": {
+      "inicio": "2026-12-12T06:43:10",
+      "reintentos": 0,
+      "errores": 0,
+      "version_modelo": null,
+      "fin": "2026-12-12T06:43:19"
+    },
+    "ollama:gemma3:4b": {
+      "inicio": "2026-12-12T06:43:19",
+      "reintentos": 0,
+      "errores": 0,
+      "version_modelo": null,
+      "fin": "2026-12-12T06:43:34"
+    },
+    "ollama:qwen2.5-coder:7b": {
+      "inicio": "2026-12-12T06:43:34",
+      "reintentos": 0,
+      "errores": 0,
+      "version_modelo": null,
+      "fin": "2026-12-12T06:43:54"
+    }
+  }
+}

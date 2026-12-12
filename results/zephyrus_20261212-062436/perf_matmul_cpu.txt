@@ -1,0 +1,16 @@
+# started on Sat Dec 12 06:25:55 2026
+
+
+ Performance counter stats for '/home/jhomar/expo-gpu/.venv/bin/python -c import torch; a=torch.randn(4096,4096); b=torch.randn(4096,4096); [torch.mm(a,b) for _ in range(3)]':
+
+    15.049.366.486      cpu_atom/cycles/u                                                       (74,81%)
+    30.494.662.243      cpu_core/cycles/u                                                       (96,26%)
+    21.009.546.844      cpu_atom/instructions/u                                                 (74,81%)
+    61.682.634.023      cpu_core/instructions/u                                                 (96,26%)
+
+       1,786571080 seconds time elapsed
+
+       9,628968000 seconds user
+       0,348459000 seconds sys
+
+

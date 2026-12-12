@@ -1,0 +1,9 @@
+== Bibliotecas del driver de usuario que carga el programa con GPU ==
+/lib64/libcuda.so.1
+/lib64/libnvidia-ml.so.1
+== Archivos de dispositivo que abre ==
+programa con GPU: /dev/nvidia0 /dev/nvidiactl /dev/nvidia-uvm 
+programa sin GPU: ninguno
+== Llamadas ioctl a esos archivos ==
+programa con GPU: 408
+programa sin GPU: 0

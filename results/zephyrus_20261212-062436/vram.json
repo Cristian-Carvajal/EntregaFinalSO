@@ -1,0 +1,39 @@
+{
+  "equipo": {
+    "host": "zephyrus",
+    "fecha": "2026-12-12T06:24:52",
+    "kernel": "7.2.5-200.fc44.x86_64",
+    "python": "3.12.16",
+    "wsl": false,
+    "os": "Fedora Linux 44 (KDE Plasma Desktop Edition)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU, 615.71.09, 8188 MiB",
+    "energia_ac": "1",
+    "perfil_energia": "desconocido"
+  },
+  "gib_pedidos": 2.0,
+  "vram_usada_antes_mib": 404,
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "capacidad_computo": "8.9",
+  "sm": 36,
+  "vram_total_cuda_mib": 7888,
+  "vram_libre_cuda_mib": 7650,
+  "vram_usada_con_contexto_mib": 537,
+  "t_reserva_s": 0.0148,
+  "vram_usada_reservado_mib": 2605,
+  "proceso_con_reserva": {
+    "lista_disponible": true,
+    "procesos_en_gpu": 2,
+    "este_proceso_listado": true,
+    "vram_de_este_proceso_mib": 2196
+  },
+  "vram_usada_liberado_mib": 557,
+  "proceso_tras_liberar": {
+    "lista_disponible": true,
+    "procesos_en_gpu": 2,
+    "este_proceso_listado": true,
+    "vram_de_este_proceso_mib": 148
+  },
+  "contexto_cuda_mib": 133,
+  "incremento_por_reserva_mib": 2068
+}

@@ -1,0 +1,40 @@
+{
+  "equipo": {
+    "host": "zephyrus",
+    "fecha": "2026-12-12T06:25:57",
+    "kernel": "7.2.5-200.fc44.x86_64",
+    "python": "3.12.16",
+    "wsl": false,
+    "os": "Fedora Linux 44 (KDE Plasma Desktop Edition)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU, 615.71.09, 8188 MiB",
+    "energia_ac": "1",
+    "perfil_energia": "desconocido"
+  },
+  "ollama": "0.40.16",
+  "args": {
+    "out": null,
+    "host": "http://127.0.0.1:11434",
+    "models": [
+      "llama3.2:3b",
+      "gemma3:4b",
+      "qwen2.5-coder:7b"
+    ],
+    "modes": [
+      "gpu",
+      "cpu"
+    ],
+    "reps": 3,
+    "num_predict": 256,
+    "num_ctx": 4096,
+    "seed": 42,
+    "prompts": "/home/jhomar/Escritorio/EntregaFinalSO/config/prompts_llm.json",
+    "pull": true
+  },
+  "opciones_base": {
+    "num_predict": 256,
+    "num_ctx": 4096,
+    "seed": 42,
+    "temperature": 0
+  }
+}

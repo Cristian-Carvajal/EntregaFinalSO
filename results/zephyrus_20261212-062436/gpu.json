@@ -1,0 +1,49 @@
+{
+  "equipo": {
+    "host": "zephyrus",
+    "fecha": "2026-12-12T06:24:36",
+    "kernel": "7.2.5-200.fc44.x86_64",
+    "python": "3.12.16",
+    "wsl": false,
+    "os": "Fedora Linux 44 (KDE Plasma Desktop Edition)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU, 615.71.09, 8188 MiB",
+    "energia_ac": "1",
+    "perfil_energia": "desconocido"
+  },
+  "nvml": {
+    "nombre": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "615.71.09",
+    "cuda_driver": "13.4",
+    "vram_total_mib": 8188,
+    "sm_mhz_max": 3105,
+    "mem_mhz_max": 8001,
+    "limite_potencia_w": 120.0,
+    "pcie_gen_actual": 4,
+    "pcie_ancho_actual": 8,
+    "pcie_gen_max": 4
+  },
+  "reposo": {
+    "segundos": 10.0,
+    "muestras": 20,
+    "pstate_mas_frecuente": "P5",
+    "pstates_vistos": [
+      "P0",
+      "P4",
+      "P5",
+      "P8"
+    ],
+    "potencia_w_mediana": 9.53,
+    "sm_mhz_mediana": 247.5,
+    "temp_c_mediana": 47.0,
+    "vram_usada_mib_mediana": 402.0
+  },
+  "cuda": {
+    "torch": "2.15.0+cu132",
+    "cuda_runtime": "13.2",
+    "disponible": true,
+    "capacidad_computo": "8.9",
+    "multiprocesadores_sm": 36,
+    "vram_total_mib": 7888
+  }
+}

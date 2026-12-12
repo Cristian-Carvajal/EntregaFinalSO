@@ -1,0 +1,21 @@
+{
+  "equipo": {
+    "host": "zephyrus",
+    "fecha": "2026-12-12T06:25:13",
+    "kernel": "7.2.5-200.fc44.x86_64",
+    "python": "3.12.16",
+    "wsl": false,
+    "os": "Fedora Linux 44 (KDE Plasma Desktop Edition)",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU, 615.71.09, 8188 MiB",
+    "energia_ac": "1",
+    "perfil_energia": "desconocido"
+  },
+  "torch": "2.15.0+cu132",
+  "hilos_cpu": 10,
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "capacidad_computo": "8.9",
+  "tf32_soportado": true,
+  "reps": 10,
+  "warmup": 3
+}

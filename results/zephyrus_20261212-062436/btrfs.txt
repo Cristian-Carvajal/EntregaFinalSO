@@ -1,0 +1,40 @@
+Carpeta de modelos: /usr/share/ollama/.ollama/models
+Sistema de archivos: btrfs
+¿Es subvolumen?: no
+--- Subvolumen (sudo btrfs subvolume show)
+(requiere sudo)
+--- Misma partición que la raíz (findmnt)
+/dev/nvme0n1p3[/root] btrfs rw,relatime,seclabel,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=256,subvol=/root
+/dev/nvme0n1p3[/root] btrfs rw,relatime,seclabel,compress=zstd:1,ssd,discard=async,space_cache=v2,subvolid=256,subvol=/root
+--- Particiones (lsblk): no cambian
+NAME          SIZE FSTYPE   MOUNTPOINTS
+loop0         402M squashfs /var/lib/snapd/snap/mesa-2404/1839
+loop1       143,8M squashfs /var/lib/snapd/snap/spotify/99
+loop2        66,8M squashfs /var/lib/snapd/snap/core24/2124
+loop3           4K squashfs /var/lib/snapd/snap/bare/5
+loop4        66,8M squashfs /var/lib/snapd/snap/core24/2307
+loop5        91,7M squashfs /var/lib/snapd/snap/gtk-common-themes/1535
+loop6       231,2M squashfs /var/lib/snapd/snap/brave/717
+loop7          74M squashfs /var/lib/snapd/snap/core22/2987
+loop8        50,3M squashfs /var/lib/snapd/snap/snapd/27738
+loop9       230,9M squashfs /var/lib/snapd/snap/brave/711
+loop10      614,5M squashfs /var/lib/snapd/snap/gnome-46-2404/164
+loop11         74M squashfs /var/lib/snapd/snap/core22/3177
+loop12      531,5M squashfs /var/lib/snapd/snap/gnome-42-2204/263
+zram0           8G swap     [SWAP]
+nvme0n1     476,9G          
+├─nvme0n1p1   600M vfat     /boot/efi
+├─nvme0n1p2     2G ext4     /boot
+├─nvme0n1p3 448,1G btrfs    /home
+│                           /
+└─nvme0n1p5    26G ntfs     
+nvme1n1     931,5G          
+├─nvme1n1p1   300M vfat     
+├─nvme1n1p2    16M          
+├─nvme1n1p3 930,4G ntfs     
+└─nvme1n1p4   864M ntfs     
+--- Modelos que ve Ollama
+NAME                ID              SIZE      MODIFIED       
+qwen2.5-coder:7b    dae161e27b0e    4.7 GB    34 minutes ago    
+gemma3:4b           68ceab7e468a    3.4 GB    39 minutes ago    
+llama3.2:3b         a80c4f17acd5    2.0 GB    43 minutes ago    

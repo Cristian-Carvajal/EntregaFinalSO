@@ -1,0 +1,181 @@
+proveedor,rep,tarea,categoria,acierto,latencia_s,tokens_entrada,tokens_salida,tokens_razonamiento,fin,costo_usd,respuesta,error,t_ini,t_fin,gpu_energia_j
+ollama:llama3.2:3b,0,ar1,aritmetica,0,0.044,93,3,0,stop,0.0,18280,,1797075793.333181,1797075793.3771806,0.91
+ollama:llama3.2:3b,0,ar2,aritmetica,0,0.053,95,4,0,stop,0.0,23.41,,1797075793.3774765,1797075793.4302275,1.08
+ollama:llama3.2:3b,0,ar3,aritmetica,0,0.055,100,4,0,stop,0.0,2^32,,1797075793.4303887,1797075793.4853384,1.13
+ollama:llama3.2:3b,0,ar4,aritmetica,0,0.05,117,3,0,stop,0.0,45000,,1797075793.4855654,1797075793.5360472,1.04
+ollama:llama3.2:3b,0,co1,codigo_salida,1,0.038,113,2,0,stop,0.0,12,,1797075793.5362654,1797075793.5746994,0.79
+ollama:llama3.2:3b,0,co2,codigo_salida,0,0.027,86,2,0,stop,0.0,2,,1797075793.5749972,1797075793.6015124,0.54
+ollama:llama3.2:3b,0,co3,codigo_salida,0,0.035,103,2,0,stop,0.0,15,,1797075793.6017358,1797075793.636356,0.71
+ollama:llama3.2:3b,0,co4,codigo_salida,0,0.052,115,4,0,stop,0.0,b 2,,1797075793.6365132,1797075793.68871,1.07
+ollama:llama3.2:3b,0,js1,extraccion_json,1,0.333,116,33,0,stop,0.0,"{""nombre"": ""Laura Gómez"", ""edad"": 21, ""creditos"": 18, ""semestre"": ""2026-2""}",,1797075793.6889355,1797075794.0221593,21.88
+ollama:llama3.2:3b,0,js2,extraccion_json,1,0.344,128,34,0,stop,0.0,"{""dia"": 11, ""hora"": ""10:33:12"", ""host"": ""fedora"", ""version"": ""615.71.09""}",,1797075794.0224528,1797075794.3663154,36.71
+ollama:llama3.2:3b,0,js3,extraccion_json,0,0.401,131,40,0,stop,0.0,"{""numero"": 4521, ""articulos"": {""memorias RAM"": 2, ""SSD"": 1}, ""total"": 180000*2 + 320000}",,1797075794.366484,1797075794.7670817,43.05
+ollama:llama3.2:3b,0,js4,extraccion_json,1,0.303,124,30,0,stop,0.0,"{""vram_gb"": 8, ""multiprocesadores"": 36, ""capacidad_computo"": 8.9}",,1797075794.7672892,1797075795.0698216,32.49
+ollama:llama3.2:3b,0,so1,conceptos_so,1,0.05,116,3,0,stop,0.0,B),,1797075795.07009,1797075795.1198049,5.34
+ollama:llama3.2:3b,0,so2,conceptos_so,1,0.05,136,3,0,stop,0.0,A),,1797075795.1200585,1797075795.1700091,5.36
+ollama:llama3.2:3b,0,so3,conceptos_so,1,0.104,125,9,0,stop,0.0,C) Baja de prioridad.,,1797075795.1701872,1797075795.274102,10.99
+ollama:llama3.2:3b,0,so4,conceptos_so,1,0.049,123,3,0,stop,0.0,D.,,1797075795.274284,1797075795.322804,5.05
+ollama:llama3.2:3b,0,cl1,clasificacion,1,0.057,110,4,0,stop,0.0,Negativo.,,1797075795.3230083,1797075795.3796463,5.85
+ollama:llama3.2:3b,0,cl2,clasificacion,1,0.038,111,2,0,stop,0.0,Error,,1797075795.3798823,1797075795.4176226,3.89
+ollama:llama3.2:3b,0,cl3,clasificacion,1,0.048,99,4,0,stop,0.0,Información.,,1797075795.4177792,1797075795.4660828,4.98
+ollama:llama3.2:3b,0,cl4,clasificacion,1,0.075,115,6,0,stop,0.0,Concurrencia.,,1797075795.466249,1797075795.5414367,7.75
+ollama:llama3.2:3b,1,ar1,aritmetica,0,0.05,93,3,0,stop,0.0,18280,,1797075795.5416782,1797075795.591858,5.17
+ollama:llama3.2:3b,1,ar2,aritmetica,0,0.05,95,4,0,stop,0.0,23.41,,1797075795.59205,1797075795.642206,5.17
+ollama:llama3.2:3b,1,ar3,aritmetica,0,0.053,100,4,0,stop,0.0,2^32,,1797075795.6423974,1797075795.695823,5.51
+ollama:llama3.2:3b,1,ar4,aritmetica,0,0.041,117,3,0,stop,0.0,45000,,1797075795.6960456,1797075795.736795,4.2
+ollama:llama3.2:3b,1,co1,codigo_salida,1,0.038,113,2,0,stop,0.0,12,,1797075795.737014,1797075795.775101,3.91
+ollama:llama3.2:3b,1,co2,codigo_salida,0,0.03,86,2,0,stop,0.0,2,,1797075795.7753234,1797075795.805048,3.0
+ollama:llama3.2:3b,1,co3,codigo_salida,0,0.031,103,2,0,stop,0.0,15,,1797075795.80528,1797075795.8359947,3.06
+ollama:llama3.2:3b,1,co4,codigo_salida,0,0.051,115,4,0,stop,0.0,b 2,,1797075795.8362076,1797075795.88769,5.02
+ollama:llama3.2:3b,1,js1,extraccion_json,1,0.325,116,33,0,stop,0.0,"{""nombre"": ""Laura Gómez"", ""edad"": 21, ""creditos"": 18, ""semestre"": ""2026-2""}",,1797075795.887883,1797075796.2131722,30.58
+ollama:llama3.2:3b,1,js2,extraccion_json,1,0.339,128,34,0,stop,0.0,"{""dia"": 11, ""hora"": ""10:33:12"", ""host"": ""fedora"", ""version"": ""615.71.09""}",,1797075796.213404,1797075796.5525181,33.87
+ollama:llama3.2:3b,1,js3,extraccion_json,0,0.396,131,40,0,stop,0.0,"{""numero"": 4521, ""articulos"": {""memorias RAM"": 2, ""SSD"": 1}, ""total"": 180000*2 + 320000}",,1797075796.5527756,1797075796.9485285,40.14
+ollama:llama3.2:3b,1,js4,extraccion_json,1,0.302,124,30,0,stop,0.0,"{""vram_gb"": 8, ""multiprocesadores"": 36, ""capacidad_computo"": 8.9}",,1797075796.9487376,1797075797.2506828,31.14
+ollama:llama3.2:3b,1,so1,conceptos_so,1,0.053,116,3,0,stop,0.0,B),,1797075797.2509074,1797075797.3037953,5.47
+ollama:llama3.2:3b,1,so2,conceptos_so,1,0.041,136,3,0,stop,0.0,A),,1797075797.3039525,1797075797.345256,4.28
+ollama:llama3.2:3b,1,so3,conceptos_so,1,0.1,125,9,0,stop,0.0,C) Baja de prioridad.,,1797075797.3454869,1797075797.4455426,10.37
+ollama:llama3.2:3b,1,so4,conceptos_so,1,0.042,123,3,0,stop,0.0,D.,,1797075797.4456835,1797075797.4877093,4.36
+ollama:llama3.2:3b,1,cl1,clasificacion,1,0.051,110,4,0,stop,0.0,Negativo.,,1797075797.487929,1797075797.53845,5.24
+ollama:llama3.2:3b,1,cl2,clasificacion,1,0.045,111,3,0,stop,0.0,Error.,,1797075797.5386724,1797075797.5834918,4.65
+ollama:llama3.2:3b,1,cl3,clasificacion,1,0.049,99,4,0,stop,0.0,Información.,,1797075797.5836365,1797075797.6328046,5.1
+ollama:llama3.2:3b,1,cl4,clasificacion,1,0.069,115,6,0,stop,0.0,Concurrencia.,,1797075797.6330085,1797075797.7016804,7.12
+ollama:llama3.2:3b,2,ar1,aritmetica,0,0.048,93,3,0,stop,0.0,18280,,1797075797.701939,1797075797.7498736,4.97
+ollama:llama3.2:3b,2,ar2,aritmetica,0,0.05,95,4,0,stop,0.0,23.41,,1797075797.7500193,1797075797.7997751,4.92
+ollama:llama3.2:3b,2,ar3,aritmetica,0,0.053,100,4,0,stop,0.0,2^32,,1797075797.7999818,1797075797.8525271,4.72
+ollama:llama3.2:3b,2,ar4,aritmetica,0,0.039,117,3,0,stop,0.0,45000,,1797075797.8527167,1797075797.8915782,3.18
+ollama:llama3.2:3b,2,co1,codigo_salida,1,0.038,113,2,0,stop,0.0,12,,1797075797.891735,1797075797.9293573,2.83
+ollama:llama3.2:3b,2,co2,codigo_salida,0,0.03,86,2,0,stop,0.0,2,,1797075797.9295766,1797075797.9596648,2.1
+ollama:llama3.2:3b,2,co3,codigo_salida,0,0.031,103,2,0,stop,0.0,15,,1797075797.9599035,1797075797.990854,2.13
+ollama:llama3.2:3b,2,co4,codigo_salida,0,0.052,115,4,0,stop,0.0,b 2,,1797075797.9910553,1797075798.0429332,3.57
+ollama:llama3.2:3b,2,js1,extraccion_json,1,0.325,116,33,0,stop,0.0,"{""nombre"": ""Laura Gómez"", ""edad"": 21, ""creditos"": 18, ""semestre"": ""2026-2""}",,1797075798.0430894,1797075798.3685336,27.13
+ollama:llama3.2:3b,2,js2,extraccion_json,1,0.337,128,34,0,stop,0.0,"{""dia"": 11, ""hora"": ""10:33:12"", ""host"": ""fedora"", ""version"": ""615.71.09""}",,1797075798.368749,1797075798.7054796,36.34
+ollama:llama3.2:3b,2,js3,extraccion_json,0,0.396,131,40,0,stop,0.0,"{""numero"": 4521, ""articulos"": {""memorias RAM"": 2, ""SSD"": 1}, ""total"": 180000*2 + 320000}",,1797075798.7058268,1797075799.10206,41.62
+ollama:llama3.2:3b,2,js4,extraccion_json,1,0.298,124,30,0,stop,0.0,"{""vram_gb"": 8, ""multiprocesadores"": 36, ""capacidad_computo"": 8.9}",,1797075799.1022675,1797075799.4007254,31.16
+ollama:llama3.2:3b,2,so1,conceptos_so,1,0.047,116,3,0,stop,0.0,B),,1797075799.4009485,1797075799.4480023,4.95
+ollama:llama3.2:3b,2,so2,conceptos_so,1,0.04,136,3,0,stop,0.0,A),,1797075799.4481301,1797075799.4882362,4.22
+ollama:llama3.2:3b,2,so3,conceptos_so,1,0.097,125,9,0,stop,0.0,C) Baja de prioridad.,,1797075799.4884698,1797075799.5857358,10.24
+ollama:llama3.2:3b,2,so4,conceptos_so,1,0.04,123,3,0,stop,0.0,D.,,1797075799.5859373,1797075799.6256742,4.18
+ollama:llama3.2:3b,2,cl1,clasificacion,1,0.048,110,4,0,stop,0.0,Negativo.,,1797075799.625884,1797075799.6738966,5.05
+ollama:llama3.2:3b,2,cl2,clasificacion,1,0.046,111,3,0,stop,0.0,Error.,,1797075799.6741033,1797075799.7203884,4.87
+ollama:llama3.2:3b,2,cl3,clasificacion,1,0.05,99,4,0,stop,0.0,Información.,,1797075799.7205493,1797075799.7701561,5.21
+ollama:llama3.2:3b,2,cl4,clasificacion,1,0.068,115,6,0,stop,0.0,Concurrencia.,,1797075799.7703686,1797075799.8382535,6.9
+ollama:gemma3:4b,0,ar1,aritmetica,0,0.154,74,7,0,stop,0.0,10800 | ,,1797075802.627127,1797075802.7814355,3.32
+ollama:gemma3:4b,0,ar2,aritmetica,0,0.122,77,7,0,stop,0.0,14.84 | ,,1797075802.781596,1797075802.9032302,5.61
+ollama:gemma3:4b,0,ar3,aritmetica,0,0.11,76,6,0,stop,0.0,4096 | ,,1797075802.9034414,1797075803.013635,7.93
+ollama:gemma3:4b,0,ar4,aritmetica,0,0.134,93,8,0,stop,0.0,180000 | ,,1797075803.013823,1797075803.1481178,9.97
+ollama:gemma3:4b,0,co1,codigo_salida,1,0.085,98,4,0,stop,0.0,12 | ,,1797075803.148326,1797075803.2332351,6.71
+ollama:gemma3:4b,0,co2,codigo_salida,0,0.072,69,3,0,stop,0.0,2 | ,,1797075803.2334487,1797075803.3058157,6.34
+ollama:gemma3:4b,0,co3,codigo_salida,0,0.068,90,3,0,stop,0.0,6 | ,,1797075803.3060505,1797075803.373795,6.41
+ollama:gemma3:4b,0,co4,codigo_salida,0,0.096,106,5,0,stop,0.0,c 2 | ,,1797075803.3740165,1797075803.4701555,9.23
+ollama:gemma3:4b,0,js1,extraccion_json,1,0.667,94,52,0,stop,0.0,"```json | { |   ""nombre"": ""Laura Gómez"", |   ""edad"": 21, |   ""creditos"": 18, |   ""semestre"": ""2026-2"" | } | ``` | ",,1797075803.4703846,1797075804.137028,66.67
+ollama:gemma3:4b,0,js2,extraccion_json,0,0.688,116,53,0,stop,0.0,"```json | { |   ""dia"": 11, |   ""hora"": 10, |   ""host"": ""fedora"", |   ""version"": ""615.71.09"" | } | ``` | ",,1797075804.1371863,1797075804.825241,72.37
+ollama:gemma3:4b,0,js3,extraccion_json,0,0.522,124,39,0,stop,0.0,"```json | { | ""número"": 4521, | ""artículos"": 3, | ""total"": 640000 | } | ```",,1797075804.8254817,1797075805.3477097,55.3
+ollama:gemma3:4b,0,js4,extraccion_json,1,0.567,103,43,0,stop,0.0,"```json | { | ""vram_gb"": 8, | ""multiprocesadores"": 36, | ""capacidad_computo"": 8.9 | } | ``` | ",,1797075805.347919,1797075805.9150786,59.43
+ollama:gemma3:4b,0,so1,conceptos_so,1,0.078,90,3,0,stop,0.0,B | ,,1797075805.9153016,1797075805.992934,8.3
+ollama:gemma3:4b,0,so2,conceptos_so,1,0.078,113,3,0,stop,0.0,A | ,,1797075805.9931266,1797075806.0707028,8.3
+ollama:gemma3:4b,0,so3,conceptos_so,0,0.082,101,3,0,stop,0.0,B | ,,1797075806.0708616,1797075806.1527247,8.76
+ollama:gemma3:4b,0,so4,conceptos_so,1,0.082,105,3,0,stop,0.0,D | ,,1797075806.1529377,1797075806.2345166,8.59
+ollama:gemma3:4b,0,cl1,clasificacion,1,0.089,80,4,0,stop,0.0,Negativo | ,,1797075806.2346566,1797075806.3232157,9.05
+ollama:gemma3:4b,0,cl2,clasificacion,1,0.074,97,3,0,stop,0.0,Error | ,,1797075806.3234215,1797075806.39782,7.43
+ollama:gemma3:4b,0,cl3,clasificacion,1,0.079,79,4,0,stop,0.0,Información | ,,1797075806.3980372,1797075806.4769144,7.87
+ollama:gemma3:4b,0,cl4,clasificacion,1,0.11,92,6,0,stop,0.0,Concurrencia | ,,1797075806.477123,1797075806.5872996,10.99
+ollama:gemma3:4b,1,ar1,aritmetica,0,0.119,74,7,0,stop,0.0,10800 | ,,1797075806.5875115,1797075806.7062318,11.84
+ollama:gemma3:4b,1,ar2,aritmetica,0,0.121,77,7,0,stop,0.0,14.84 | ,,1797075806.7064767,1797075806.8273802,12.1
+ollama:gemma3:4b,1,ar3,aritmetica,0,0.109,76,6,0,stop,0.0,4096 | ,,1797075806.827605,1797075806.9365635,11.05
+ollama:gemma3:4b,1,ar4,aritmetica,0,0.13,93,8,0,stop,0.0,180000 | ,,1797075806.9367204,1797075807.0669694,13.32
+ollama:gemma3:4b,1,co1,codigo_salida,1,0.085,98,4,0,stop,0.0,12 | ,,1797075807.0671818,1797075807.152245,8.7
+ollama:gemma3:4b,1,co2,codigo_salida,0,0.069,69,3,0,stop,0.0,2 | ,,1797075807.1524086,1797075807.2218513,7.08
+ollama:gemma3:4b,1,co3,codigo_salida,0,0.069,90,3,0,stop,0.0,6 | ,,1797075807.2220309,1797075807.2908113,6.98
+ollama:gemma3:4b,1,co4,codigo_salida,0,0.096,106,5,0,stop,0.0,c 2 | ,,1797075807.291023,1797075807.3872721,9.71
+ollama:gemma3:4b,1,js1,extraccion_json,1,0.665,94,52,0,stop,0.0,"```json | { |   ""nombre"": ""Laura Gómez"", |   ""edad"": 21, |   ""creditos"": 18, |   ""semestre"": ""2026-2"" | } | ``` | ",,1797075807.3874397,1797075808.0528176,68.44
+ollama:gemma3:4b,1,js2,extraccion_json,0,0.687,116,53,0,stop,0.0,"```json | { |   ""dia"": 11, |   ""hora"": 10, |   ""host"": ""fedora"", |   ""version"": ""615.71.09"" | } | ``` | ",,1797075808.0530732,1797075808.740055,69.09
+ollama:gemma3:4b,1,js3,extraccion_json,0,0.515,124,39,0,stop,0.0,"```json | { | ""número"": 4521, | ""artículos"": 3, | ""total"": 680000 | } | ```",,1797075808.7403002,1797075809.2556565,52.45
+ollama:gemma3:4b,1,js4,extraccion_json,1,0.563,103,43,0,stop,0.0,"```json | { | ""vram_gb"": 8, | ""multiprocesadores"": 36, | ""capacidad_computo"": 8.9 | } | ``` | ",,1797075809.2558725,1797075809.8183827,59.15
+ollama:gemma3:4b,1,so1,conceptos_so,1,0.073,90,3,0,stop,0.0,B | ,,1797075809.8185616,1797075809.8912017,7.73
+ollama:gemma3:4b,1,so2,conceptos_so,1,0.072,113,3,0,stop,0.0,A | ,,1797075809.8914227,1797075809.9633408,7.71
+ollama:gemma3:4b,1,so3,conceptos_so,0,0.07,101,3,0,stop,0.0,B | ,,1797075809.9635422,1797075810.0335646,7.53
+ollama:gemma3:4b,1,so4,conceptos_so,1,0.071,105,3,0,stop,0.0,D | ,,1797075810.0337987,1797075810.105268,7.68
+ollama:gemma3:4b,1,cl1,clasificacion,1,0.082,80,4,0,stop,0.0,Negativo | ,,1797075810.105504,1797075810.1871977,8.75
+ollama:gemma3:4b,1,cl2,clasificacion,1,0.076,97,3,0,stop,0.0,Error | ,,1797075810.1873827,1797075810.2637906,8.0
+ollama:gemma3:4b,1,cl3,clasificacion,1,0.08,79,4,0,stop,0.0,Información | ,,1797075810.2639637,1797075810.3438013,8.13
+ollama:gemma3:4b,1,cl4,clasificacion,1,0.103,92,6,0,stop,0.0,Concurrencia | ,,1797075810.3440213,1797075810.4466033,10.29
+ollama:gemma3:4b,2,ar1,aritmetica,0,0.122,74,7,0,stop,0.0,10800 | ,,1797075810.44675,1797075810.568264,12.19
+ollama:gemma3:4b,2,ar2,aritmetica,0,0.113,77,7,0,stop,0.0,14.84 | ,,1797075810.568441,1797075810.6818964,11.38
+ollama:gemma3:4b,2,ar3,aritmetica,0,0.11,76,6,0,stop,0.0,4096 | ,,1797075810.6820912,1797075810.7917306,11.0
+ollama:gemma3:4b,2,ar4,aritmetica,0,0.129,93,8,0,stop,0.0,180000 | ,,1797075810.791927,1797075810.9210396,13.05
+ollama:gemma3:4b,2,co1,codigo_salida,1,0.078,98,4,0,stop,0.0,12 | ,,1797075810.9212697,1797075810.9993937,7.95
+ollama:gemma3:4b,2,co2,codigo_salida,0,0.074,69,3,0,stop,0.0,2 | ,,1797075810.9996314,1797075811.0732007,7.49
+ollama:gemma3:4b,2,co3,codigo_salida,0,0.071,90,3,0,stop,0.0,6 | ,,1797075811.0734582,1797075811.1449325,7.27
+ollama:gemma3:4b,2,co4,codigo_salida,0,0.096,106,5,0,stop,0.0,c 2 | ,,1797075811.1451528,1797075811.2408388,9.67
+ollama:gemma3:4b,2,js1,extraccion_json,1,0.661,94,52,0,stop,0.0,"```json | { |   ""nombre"": ""Laura Gómez"", |   ""edad"": 21, |   ""creditos"": 18, |   ""semestre"": ""2026-2"" | } | ``` | ",,1797075811.240995,1797075811.9022853,65.54
+ollama:gemma3:4b,2,js2,extraccion_json,0,0.684,116,53,0,stop,0.0,"```json | { |   ""dia"": 11, |   ""hora"": 10, |   ""host"": ""fedora"", |   ""version"": ""615.71.09"" | } | ``` | ",,1797075811.9025474,1797075812.5860753,71.9
+ollama:gemma3:4b,2,js3,extraccion_json,0,0.51,124,39,0,stop,0.0,"```json | { | ""número"": 4521, | ""artículos"": 3, | ""total"": 680000 | } | ```",,1797075812.586293,1797075813.0962865,54.79
+ollama:gemma3:4b,2,js4,extraccion_json,1,0.555,103,43,0,stop,0.0,"```json | { | ""vram_gb"": 8, | ""multiprocesadores"": 36, | ""capacidad_computo"": 8.9 | } | ``` | ",,1797075813.096503,1797075813.6515772,58.85
+ollama:gemma3:4b,2,so1,conceptos_so,1,0.067,90,3,0,stop,0.0,B | ,,1797075813.6517487,1797075813.7189515,7.08
+ollama:gemma3:4b,2,so2,conceptos_so,1,0.066,113,3,0,stop,0.0,A | ,,1797075813.7190983,1797075813.7853453,6.96
+ollama:gemma3:4b,2,so3,conceptos_so,0,0.067,101,3,0,stop,0.0,B | ,,1797075813.7855337,1797075813.8521588,6.93
+ollama:gemma3:4b,2,so4,conceptos_so,1,0.067,105,3,0,stop,0.0,D | ,,1797075813.8523383,1797075813.9194517,6.89
+ollama:gemma3:4b,2,cl1,clasificacion,1,0.077,80,4,0,stop,0.0,Negativo | ,,1797075813.9196374,1797075813.9962313,7.78
+ollama:gemma3:4b,2,cl2,clasificacion,1,0.072,97,3,0,stop,0.0,Error | ,,1797075813.9964414,1797075814.0687454,7.34
+ollama:gemma3:4b,2,cl3,clasificacion,1,0.08,79,4,0,stop,0.0,Información | ,,1797075814.0689633,1797075814.149183,8.14
+ollama:gemma3:4b,2,cl4,clasificacion,1,0.105,92,6,0,stop,0.0,Concurrencia | ,,1797075814.1493459,1797075814.2545183,10.81
+ollama:qwen2.5-coder:7b,0,ar1,aritmetica,0,0.136,100,6,0,stop,0.0,16800,,1797075819.1083057,1797075819.2445526,4.62
+ollama:qwen2.5-coder:7b,0,ar2,aritmetica,0,0.131,103,6,0,stop,0.0,14.86,,1797075819.244747,1797075819.3754296,9.45
+ollama:qwen2.5-coder:7b,0,ar3,aritmetica,0,0.112,105,5,0,stop,0.0,8192,,1797075819.375637,1797075819.4875226,9.47
+ollama:qwen2.5-coder:7b,0,ar4,aritmetica,1,0.134,125,6,0,stop,0.0,81000,,1797075819.487725,1797075819.6218705,11.35
+ollama:qwen2.5-coder:7b,0,co1,codigo_salida,1,0.079,117,3,0,stop,0.0,12,,1797075819.622052,1797075819.7009451,6.68
+ollama:qwen2.5-coder:7b,0,co2,codigo_salida,1,0.05,89,2,0,stop,0.0,4,,1797075819.7011774,1797075819.7511816,4.23
+ollama:qwen2.5-coder:7b,0,co3,codigo_salida,0,0.072,107,3,0,stop,0.0,15,,1797075819.7513878,1797075819.8229806,6.32
+ollama:qwen2.5-coder:7b,0,co4,codigo_salida,1,0.096,119,4,0,stop,0.0,a 2,,1797075819.8231378,1797075819.919323,9.22
+ollama:qwen2.5-coder:7b,0,js1,extraccion_json,1,0.921,124,47,0,stop,0.0,"```json | { |   ""nombre"": ""Laura Gómez"", |   ""edad"": 21, |   ""creditos"": 18, |   ""semestre"": ""2026-2"" | } | ```",,1797075819.9194794,1797075820.8406456,98.06
+ollama:qwen2.5-coder:7b,0,js2,extraccion_json,1,1.023,140,52,0,stop,0.0,"```json | { |   ""dia"": 11, |   ""hora"": ""10:33:12"", |   ""host"": ""fedora"", |   ""version"": ""615.71.09"" | } | ```",,1797075820.840904,1797075821.864366,110.73
+ollama:qwen2.5-coder:7b,0,js3,extraccion_json,0,0.739,146,37,0,stop,0.0,"```json | { |   ""numero"": 4521, |   ""articulos"": 3, |   ""total"": 760000 | } | ```",,1797075821.8646142,1797075822.603558,80.68
+ollama:qwen2.5-coder:7b,0,js4,extraccion_json,1,0.791,129,40,0,stop,0.0,"```json | { |   ""vram_gb"": 8, |   ""multiprocesadores"": 36, |   ""capacidad_computo"": 8.9 | } | ```",,1797075822.603776,1797075823.3949897,85.62
+ollama:qwen2.5-coder:7b,0,so1,conceptos_so,1,0.136,120,6,0,stop,0.0,B) La TLB,,1797075823.395183,1797075823.5315819,14.77
+ollama:qwen2.5-coder:7b,0,so2,conceptos_so,1,0.238,140,11,0,stop,0.0,A) Una llamada al sistema (trap),,1797075823.531737,1797075823.7701705,25.82
+ollama:qwen2.5-coder:7b,0,so3,conceptos_so,0,0.176,129,8,0,stop,0.0,B) Termina su ejecución,,1797075823.7703748,1797075823.946561,19.17
+ollama:qwen2.5-coder:7b,0,so4,conceptos_so,1,0.157,127,7,0,stop,0.0,D) Condición de carrera,,1797075823.9467864,1797075824.1038444,17.16
+ollama:qwen2.5-coder:7b,0,cl1,clasificacion,1,0.079,112,3,0,stop,0.0,Negativo,,1797075824.1040182,1797075824.1831248,8.59
+ollama:qwen2.5-coder:7b,0,cl2,clasificacion,1,0.055,120,2,0,stop,0.0,Error,,1797075824.1833491,1797075824.2383776,5.75
+ollama:qwen2.5-coder:7b,0,cl3,clasificacion,1,0.07,103,3,0,stop,0.0,Informacion,,1797075824.2385824,1797075824.3088233,7.02
+ollama:qwen2.5-coder:7b,0,cl4,clasificacion,1,0.113,118,5,0,stop,0.0,Concurrencia,,1797075824.309043,1797075824.4218802,10.73
+ollama:qwen2.5-coder:7b,1,ar1,aritmetica,0,0.13,100,6,0,stop,0.0,16800,,1797075824.422013,1797075824.5521235,12.31
+ollama:qwen2.5-coder:7b,1,ar2,aritmetica,0,0.131,103,6,0,stop,0.0,14.86,,1797075824.5523267,1797075824.6828353,12.35
+ollama:qwen2.5-coder:7b,1,ar3,aritmetica,0,0.113,105,5,0,stop,0.0,8192,,1797075824.6830413,1797075824.7956247,10.73
+ollama:qwen2.5-coder:7b,1,ar4,aritmetica,1,0.125,125,6,0,stop,0.0,81000,,1797075824.7958279,1797075824.9211164,12.8
+ollama:qwen2.5-coder:7b,1,co1,codigo_salida,1,0.078,117,3,0,stop,0.0,12,,1797075824.9213123,1797075824.9993963,8.43
+ollama:qwen2.5-coder:7b,1,co2,codigo_salida,1,0.05,89,2,0,stop,0.0,4,,1797075824.9995997,1797075825.0492322,5.37
+ollama:qwen2.5-coder:7b,1,co3,codigo_salida,0,0.071,107,3,0,stop,0.0,15,,1797075825.0494218,1797075825.120773,7.72
+ollama:qwen2.5-coder:7b,1,co4,codigo_salida,1,0.093,119,4,0,stop,0.0,a 2,,1797075825.1209245,1797075825.2140305,9.88
+ollama:qwen2.5-coder:7b,1,js1,extraccion_json,1,0.911,124,47,0,stop,0.0,"```json | { |   ""nombre"": ""Laura Gómez"", |   ""edad"": 21, |   ""creditos"": 18, |   ""semestre"": ""2026-2"" | } | ```",,1797075825.2142825,1797075826.1256697,88.09
+ollama:qwen2.5-coder:7b,1,js2,extraccion_json,1,1.005,140,52,0,stop,0.0,"```json | { |   ""dia"": 11, |   ""hora"": ""10:33:12"", |   ""host"": ""fedora"", |   ""version"": ""615.71.09"" | } | ```",,1797075826.1259193,1797075827.1312885,107.35
+ollama:qwen2.5-coder:7b,1,js3,extraccion_json,0,0.721,146,37,0,stop,0.0,"```json | { |   ""numero"": 4521, |   ""articulos"": 3, |   ""total"": 760000 | } | ```",,1797075827.131538,1797075827.8521776,79.9
+ollama:qwen2.5-coder:7b,1,js4,extraccion_json,1,0.78,129,40,0,stop,0.0,"```json | { |   ""vram_gb"": 8, |   ""multiprocesadores"": 36, |   ""capacidad_computo"": 8.9 | } | ```",,1797075827.8523874,1797075828.6325924,85.99
+ollama:qwen2.5-coder:7b,1,so1,conceptos_so,1,0.138,120,6,0,stop,0.0,B) La TLB,,1797075828.6327915,1797075828.7706213,15.03
+ollama:qwen2.5-coder:7b,1,so2,conceptos_so,1,0.227,140,11,0,stop,0.0,A) Una llamada al sistema (trap),,1797075828.770818,1797075828.9974732,24.95
+ollama:qwen2.5-coder:7b,1,so3,conceptos_so,0,0.164,129,8,0,stop,0.0,B) Termina su ejecución,,1797075828.9976704,1797075829.161697,18.15
+ollama:qwen2.5-coder:7b,1,so4,conceptos_so,1,0.145,127,7,0,stop,0.0,D) Condición de carrera,,1797075829.161916,1797075829.3071134,16.25
+ollama:qwen2.5-coder:7b,1,cl1,clasificacion,1,0.077,112,3,0,stop,0.0,Negativo,,1797075829.3073065,1797075829.384219,8.72
+ollama:qwen2.5-coder:7b,1,cl2,clasificacion,1,0.055,120,2,0,stop,0.0,Error,,1797075829.384449,1797075829.439195,6.22
+ollama:qwen2.5-coder:7b,1,cl3,clasificacion,1,0.07,103,3,0,stop,0.0,Informacion,,1797075829.4394,1797075829.5096056,7.97
+ollama:qwen2.5-coder:7b,1,cl4,clasificacion,1,0.114,118,5,0,stop,0.0,Concurrencia,,1797075829.510003,1797075829.6237588,12.92
+ollama:qwen2.5-coder:7b,2,ar1,aritmetica,0,0.13,100,6,0,stop,0.0,16800,,1797075829.6239853,1797075829.754323,14.8
+ollama:qwen2.5-coder:7b,2,ar2,aritmetica,0,0.131,103,6,0,stop,0.0,14.86,,1797075829.754517,1797075829.8853436,14.94
+ollama:qwen2.5-coder:7b,2,ar3,aritmetica,0,0.112,105,5,0,stop,0.0,8192,,1797075829.8855464,1797075829.9976907,12.91
+ollama:qwen2.5-coder:7b,2,ar4,aritmetica,1,0.125,125,6,0,stop,0.0,81000,,1797075829.9980094,1797075830.1233828,14.46
+ollama:qwen2.5-coder:7b,2,co1,codigo_salida,1,0.077,117,3,0,stop,0.0,12,,1797075830.1236017,1797075830.2002969,8.79
+ollama:qwen2.5-coder:7b,2,co2,codigo_salida,1,0.05,89,2,0,stop,0.0,4,,1797075830.2005105,1797075830.2504134,5.61
+ollama:qwen2.5-coder:7b,2,co3,codigo_salida,0,0.071,107,3,0,stop,0.0,15,,1797075830.2506015,1797075830.3217106,7.83
+ollama:qwen2.5-coder:7b,2,co4,codigo_salida,1,0.093,119,4,0,stop,0.0,a 2,,1797075830.3219233,1797075830.4145224,9.99
+ollama:qwen2.5-coder:7b,2,js1,extraccion_json,1,0.913,124,47,0,stop,0.0,"```json | { |   ""nombre"": ""Laura Gómez"", |   ""edad"": 21, |   ""creditos"": 18, |   ""semestre"": ""2026-2"" | } | ```",,1797075830.4146888,1797075831.3278608,100.01
+ollama:qwen2.5-coder:7b,2,js2,extraccion_json,1,1.011,140,52,0,stop,0.0,"```json | { |   ""dia"": 11, |   ""hora"": ""10:33:12"", |   ""host"": ""fedora"", |   ""version"": ""615.71.09"" | } | ```",,1797075831.3281066,1797075832.3388712,108.5
+ollama:qwen2.5-coder:7b,2,js3,extraccion_json,0,0.725,146,37,0,stop,0.0,"```json | { |   ""numero"": 4521, |   ""articulos"": 3, |   ""total"": 760000 | } | ```",,1797075832.3391237,1797075833.0636942,78.2
+ollama:qwen2.5-coder:7b,2,js4,extraccion_json,1,0.781,129,40,0,stop,0.0,"```json | { |   ""vram_gb"": 8, |   ""multiprocesadores"": 36, |   ""capacidad_computo"": 8.9 | } | ```",,1797075833.0638652,1797075833.844945,85.89
+ollama:qwen2.5-coder:7b,2,so1,conceptos_so,1,0.125,120,6,0,stop,0.0,B) La TLB,,1797075833.8451576,1797075833.9704957,13.53
+ollama:qwen2.5-coder:7b,2,so2,conceptos_so,1,0.221,140,11,0,stop,0.0,A) Una llamada al sistema (trap),,1797075833.9706616,1797075834.1921475,23.78
+ollama:qwen2.5-coder:7b,2,so3,conceptos_so,0,0.164,129,8,0,stop,0.0,B) Termina su ejecución,,1797075834.1923666,1797075834.3565888,17.29
+ollama:qwen2.5-coder:7b,2,so4,conceptos_so,1,0.145,127,7,0,stop,0.0,D) Condición de carrera,,1797075834.3567996,1797075834.501605,15.07
+ollama:qwen2.5-coder:7b,2,cl1,clasificacion,1,0.075,112,3,0,stop,0.0,Negativo,,1797075834.501831,1797075834.5771406,7.84
+ollama:qwen2.5-coder:7b,2,cl2,clasificacion,1,0.055,120,2,0,stop,0.0,Error,,1797075834.5773592,1797075834.6321185,5.7
+ollama:qwen2.5-coder:7b,2,cl3,clasificacion,1,0.07,103,3,0,stop,0.0,Informacion,,1797075834.632317,1797075834.7023473,7.29
+ollama:qwen2.5-coder:7b,2,cl4,clasificacion,1,0.113,118,5,0,stop,0.0,Concurrencia,,1797075834.7025857,1797075834.8154972,11.97

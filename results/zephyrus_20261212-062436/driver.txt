@@ -1,0 +1,108 @@
+
+===== Sistema =====
+$ cat /etc/os-release | head -4
+NAME="Fedora Linux"
+VERSION="44 (KDE Plasma Desktop Edition)"
+RELEASE_TYPE=stable
+ID=fedora
+$ uname -r
+7.2.5-200.fc44.x86_64
+$ grep -qi microsoft /proc/version && echo 'WSL2: sí (GPU paravirtualizada por Windows, /dev/dxg)' || echo 'WSL2: no (Linux nativo)'
+WSL2: no (Linux nativo)
+$ lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core'
+CPU(s):                                  16
+Model name:                              13th Gen Intel(R) Core(TM) i7-13620H
+Thread(s) per core:                      2
+Core(s) per socket:                      10
+CPU(s) scaling MHz:                      43%
+$ free -h | head -2
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       6,9Gi       1,6Gi       1,1Gi       8,0Gi       8,4Gi
+
+===== Hardware PCI de la GPU y driver del kernel que la controla =====
+$ lspci -nnk 2>/dev/null | grep -A3 -Ei 'vga|3d controller' || echo 'lspci no disponible'
+0000:00:02.0 VGA compatible controller [0300]: Intel Corporation Raptor Lake-P [UHD Graphics] [8086:a7a8] (rev 04)
+	DeviceName: Onboard - Video
+	Subsystem: ASUSTeK Computer Inc. Device [1043:28fd]
+	Kernel driver in use: i915
+--
+0000:01:00.0 VGA compatible controller [0300]: NVIDIA Corporation AD106M [GeForce RTX 4070 Max-Q / Mobile] [10de:2860] (rev a1)
+	Subsystem: ASUSTeK Computer Inc. Device [1043:28fd]
+	Kernel driver in use: nvidia
+	Kernel modules: nouveau, nvidia_drm, nvidia
+
+===== Módulos del kernel NVIDIA cargados =====
+$ lsmod | grep -E '^nvidia|^nouveau' || echo 'ningún módulo nvidia/nouveau cargado'
+nvidia_uvm           2682880  0
+nvidia_drm            180224  9
+nvidia_modeset       2002944  3 nvidia_drm
+nvidia              18505728  146 nvidia_uvm,nvidia_modeset
+nvidia_wmi_ec_backlight    12288  0
+$ cat /proc/driver/nvidia/version 2>/dev/null || echo '/proc/driver/nvidia no existe'
+NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  615.71.09  Release Build  (dvs-builder@U22-I3-F05-2-4)  Fri Sep  4 22:33:33 UTC 2026
+GCC version:  gcc version 16.2.1 20260819 (Red Hat 16.2.1-2) (GCC) 
+
+===== Metadatos del módulo nvidia (versión, licencia, firma) =====
+$ modinfo -F version nvidia
+615.71.09
+$ modinfo -F license nvidia
+Dual MIT/GPL
+$ modinfo -F filename nvidia
+/lib/modules/7.2.5-200.fc44.x86_64/extra/nvidia/nvidia.ko.xz
+$ modinfo nvidia 2>/dev/null | grep -Ei '^(signer|sig_key|sig_hashalgo)'
+signer:         zephyrus_1789751222_0b8d5772
+sig_key:        35:55:A0:7E:55:4F:E7:FD:6F:57:69:BF:D5:C6:16:B2:5B:84:33
+sig_hashalgo:   sha256
+
+===== Secure Boot y claves propias (MOK) =====
+$ mokutil --sb-state 2>/dev/null || echo 'mokutil no disponible'
+SecureBoot enabled
+$ mokutil --list-enrolled 2>/dev/null | grep -Ei 'subject|issuer' | head -6
+        Issuer: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+        Subject: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+        Subject Public Key Info:
+                CA Issuers - URI:https://fedoraproject.org/wiki/Features/SecureBoot
+            X509v3 Subject Key Identifier: 
+        Issuer: O=zephyrus, OU=zephyrus/emailAddress=akmods@zephyrus, L=None, ST=None, C=ES, CN=zephyrus_1789751222_0b8d5772
+
+===== Cómo se instaló (paquetes del driver) =====
+$ rpm -qa 2>/dev/null | grep -Ei 'nvidia|akmod' | sort || true
+akmod-nvidia-615.71.09-3.fc44.x86_64
+akmods-0.6.2-14.fc44.noarch
+kmod-nvidia-7.2.5-200.fc44.x86_64-615.71.09-3.fc44.x86_64
+nvidia-gpu-firmware-20260916-1.fc44.noarch
+nvidia-modprobe-615.71.09-1.fc44.x86_64
+nvidia-persistenced-615.71.09-1.fc44.x86_64
+nvidia-settings-615.71.09-1.fc44.x86_64
+xorg-x11-drv-nvidia-615.71.09-3.fc44.x86_64
+xorg-x11-drv-nvidia-cuda-615.71.09-3.fc44.x86_64
+xorg-x11-drv-nvidia-cuda-libs-615.71.09-3.fc44.x86_64
+xorg-x11-drv-nvidia-kmodsrc-615.71.09-3.fc44.x86_64
+xorg-x11-drv-nvidia-libs-615.71.09-3.fc44.x86_64
+xorg-x11-drv-nvidia-power-615.71.09-3.fc44.x86_64
+$ dpkg -l 2>/dev/null | grep -Ei 'nvidia' | awk '{print $2, $3}' | head -10 || true
+
+===== Driver de usuario (bibliotecas que cargan las aplicaciones) =====
+$ ldconfig -p | grep -E 'libcuda\.so|libnvidia-ml\.so' || ls /usr/lib/wsl/lib/ 2>/dev/null | grep -E 'libcuda|libnvidia-ml'
+	libnvidia-ml.so.1 (libc6,x86-64) => /lib64/libnvidia-ml.so.1
+	libnvidia-ml.so (libc6,x86-64) => /lib64/libnvidia-ml.so
+	libcuda.so.1 (libc6,x86-64) => /lib64/libcuda.so.1
+	libcuda.so (libc6,x86-64) => /lib64/libcuda.so
+
+===== Archivos de dispositivo (interfaz usuario → kernel) =====
+$ ls -l /dev/nvidia* /dev/dxg 2>/dev/null; true
+crw-rw-rw-. 1 root root 195,   0 oct 17 19:00 /dev/nvidia0
+crw-rw-rw-. 1 root root 195, 255 oct 17 19:00 /dev/nvidiactl
+crw-rw-rw-. 1 root root 195, 254 oct 17 19:00 /dev/nvidia-modeset
+crw-rw-rw-. 1 root root 507,   0 dic 11 09:43 /dev/nvidia-uvm
+crw-rw-rw-. 1 root root 507,   1 dic 11 09:43 /dev/nvidia-uvm-tools
+
+/dev/nvidia-caps:
+total 0
+cr--------. 1 root root 510, 1 dic 11 09:43 nvidia-cap1
+cr--r--r--. 1 root root 510, 2 dic 11 09:43 nvidia-cap2
+
+===== nvidia-smi (consulta por NVML) =====
+$ nvidia-smi --query-gpu=name,driver_version,compute_cap,memory.total,pstate --format=csv
+name, driver_version, compute_cap, memory.total [MiB], pstate
+NVIDIA GeForce RTX 4070 Laptop GPU, 615.71.09, 8.9, 8188 MiB, P0
