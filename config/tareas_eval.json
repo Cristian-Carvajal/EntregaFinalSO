@@ -1,5 +1,5 @@
 {
-  "_descripcion": "Banco de tareas de E6 (local contra nube). Cada tarea tiene una respuesta verificable de forma automática. Las respuestas de 'codigo_salida' y 'aritmetica' se comprobaron ejecutando Python.",
+  "_descripcion": "Banco de tareas del punto 7 (local contra nube). Cada tarea tiene una respuesta verificable de forma automática. Las respuestas de 'codigo_salida' y 'aritmetica' se comprobaron ejecutando Python.",
   "sistema": "Responde de forma breve y exacta, siguiendo al pie de la letra el formato que se pide. No agregues explicaciones.",
   "tareas": [
     {"id": "ar1", "categoria": "aritmetica", "tipo": "numero", "esperado": 46800,

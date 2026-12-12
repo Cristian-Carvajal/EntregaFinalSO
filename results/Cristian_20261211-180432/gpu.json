@@ -1,0 +1,47 @@
+{
+  "equipo": {
+    "host": "Cristian",
+    "fecha": "2026-12-11T18:04:34",
+    "kernel": "6.6.87.2-microsoft-standard-WSL2",
+    "python": "3.12.3",
+    "wsl": true,
+    "os": "Ubuntu 24.04.5 LTS",
+    "cpu": "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+    "gpu": "NVIDIA GeForce GTX 1650 Ti, 592.82, 4096 MiB",
+    "energia_ac": "1",
+    "perfil_energia": "desconocido"
+  },
+  "nvml": {
+    "nombre": "NVIDIA GeForce GTX 1650 Ti",
+    "driver": "592.82",
+    "cuda_driver": "13.1",
+    "vram_total_mib": 4096,
+    "sm_mhz_max": 2100,
+    "mem_mhz_max": 6001,
+    "limite_potencia_w": 50.0,
+    "pcie_gen_actual": 3,
+    "pcie_ancho_actual": 8,
+    "pcie_gen_max": 3
+  },
+  "reposo": {
+    "segundos": 10.0,
+    "muestras": 20,
+    "pstate_mas_frecuente": "P8",
+    "pstates_vistos": [
+      "P0",
+      "P8"
+    ],
+    "potencia_w_mediana": 5.57,
+    "sm_mhz_mediana": 300.0,
+    "temp_c_mediana": 57.0,
+    "vram_usada_mib_mediana": 694.0
+  },
+  "cuda": {
+    "torch": "2.15.0+cu132",
+    "cuda_runtime": "13.2",
+    "disponible": true,
+    "capacidad_computo": "7.5",
+    "multiprocesadores_sm": 16,
+    "vram_total_mib": 4095
+  }
+}

@@ -1,7 +1,8 @@
 # Instalación
 
-Dos caminos: Fedora nativo (equipo principal) y WSL2 (equipo de comparación). Los comandos de
-Fedora siguen las guías de RPM Fusion consultadas el 2026-12-11; si cambian, la guía manda.
+Dos equipos: Fedora nativo con la RTX 4070 (el de la propuesta) y Ubuntu en WSL2 con la GTX 1650 Ti.
+Los comandos de Fedora siguen las guías de RPM Fusion consultadas el 2026-12-11; si cambian, la guía
+manda. La sección A es también el punto 2 de la propuesta: cómo se instala el driver.
 
 ## A. Fedora con GPU NVIDIA y Secure Boot
 
@@ -66,8 +67,10 @@ Reiniciar y comprobar `nvidia-smi`. **No actualizar el kernel ni el driver la se
 
 ### A3. Herramientas de medición
 
+`strace` para el punto 2 y `perf` para contar los ciclos de la CPU en el punto 4:
+
 ```bash
-sudo dnf install strace perf compsize python3-pip
+sudo dnf install strace perf python3-pip
 ```
 
 ### A4. Ollama como servicio
@@ -79,26 +82,22 @@ y el servicio `systemd`; los modelos quedan en `/usr/share/ollama/.ollama/models
 curl -fsSL https://ollama.com/install.sh | sh
 ```
 
-Para E5 (concurrencia), fijar cuántas peticiones atiende el servidor a la vez:
-
-```bash
-sudo systemctl edit ollama
-```
-
-Agregar en la sección `[Service]` la línea `Environment="OLLAMA_NUM_PARALLEL=2"`, guardar y reiniciar:
-
-```bash
-sudo systemctl restart ollama
-```
-
 ## B. WSL2 (Windows con GPU NVIDIA)
 
-En WSL2 **no se instala driver de NVIDIA dentro de Linux**: el driver de Windows expone la GPU a la
-máquina virtual por `/dev/dxg` y monta `libcuda.so` en `/usr/lib/wsl/lib`
-([NVIDIA · CUDA on WSL](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)). Basta con un driver
-reciente en Windows; `nvidia-smi` funciona dentro de WSL.
+En WSL2 **no se instala driver de NVIDIA dentro de Linux**: el driver de Windows se expone en WSL como
+`libcuda.so` ([NVIDIA · CUDA on WSL](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)) y la GPU
+llega por `/dev/dxg`; en el equipo del proyecto la biblioteca está en `/usr/lib/wsl/lib`. Basta con un
+driver reciente en Windows; `nvidia-smi` funciona dentro de WSL.
 
-Ollama sin permisos de administrador (lo que se hizo en el equipo de comparación):
+Para la traza del punto 2:
+
+```bash
+sudo apt install strace
+```
+
+Ollama sin permisos de administrador (lo que se hizo en el equipo con WSL2). Se usa el servidor con su
+configuración por defecto: variables como `OLLAMA_NUM_PARALLEL` cambian cuántas capas caben en la GPU y, con
+eso, los tokens/s del punto 5.
 
 ```bash
 mkdir -p ~/.local/opt/ollama && cd ~/.local/opt/ollama
@@ -108,14 +107,14 @@ mkdir -p ~/.local/opt/ollama && cd ~/.local/opt/ollama
 curl -fL -o ollama.tar.zst https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst
 ```
 
-Descomprimir (si no hay `zstd`, con Python y el paquete `zstandard` del entorno del proyecto) y arrancar:
+Descomprimir (requiere `zstd`: `sudo apt install zstd`) y arrancar el servidor:
 
 ```bash
 tar --use-compress-program=unzstd -xf ollama.tar.zst
 ```
 
 ```bash
-OLLAMA_NUM_PARALLEL=2 ~/.local/opt/ollama/bin/ollama serve
+~/.local/opt/ollama/bin/ollama serve
 ```
 
 ## C. Entorno de Python del proyecto (ambos equipos)
@@ -124,13 +123,15 @@ OLLAMA_NUM_PARALLEL=2 ~/.local/opt/ollama/bin/ollama serve
 bash scripts/setup.sh
 ```
 
-Con soporte de nube para E6:
+Con soporte de nube para el punto 7:
 
 ```bash
 bash scripts/setup.sh --nube
 ```
 
-Credenciales para E6 (opcionales). Claude: `ant auth login` (o la variable `ANTHROPIC_API_KEY`).
-Gemini: variable `GEMINI_API_KEY` creada en Google AI Studio. La API de Claude no tiene nivel
+Credenciales para el punto 7 (opcionales). Claude: `ant auth login` (o la variable `ANTHROPIC_API_KEY`).
+Gemini: variable `GEMINI_API_KEY` creada en Google AI Studio. Las claves pueden ir en un archivo
+`.env` en la raíz: `cp .env.example .env && chmod 600 .env` y completarlo en un editor; el script lo
+lee y `.gitignore` lo excluye del repositorio. La API de Claude no tiene nivel
 gratuito; Gemini sí ([precios de Claude](https://platform.claude.com/docs/en/about-claude/pricing),
 [precios de Gemini](https://aistudio.google.com/docs/pricing)).

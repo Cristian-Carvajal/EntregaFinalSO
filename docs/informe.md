@@ -1,471 +1,378 @@
-# Linux y la GPU NVIDIA: del driver a un modelo de IA local
+# Linux y la tarjeta gráfica NVIDIA: del driver a un modelo de IA local
 
-**Informe técnico · Sistemas Operativos 2026-2** · Integrantes: _(completar)_
+**Informe técnico · Sistemas Operativos 2026-2** 
 
-> Estado del documento: las secciones 1–3 están completas. La sección 4 tiene los resultados del
-> equipo de comparación (WSL2); los del equipo principal (Fedora) se completan con
-> `results/<corrida_fedora>/RESUMEN.md`. Las marcas **[FEDORA]** indican qué falta.
+> Las mediciones son del portátil con WSL2 y, en el punto 7, también de la API de Gemini. Las cifras del
+> portátil con Fedora y la RTX 4070 son las que trae la propuesta; no se volvieron a medir con estos scripts.
 
 ## 1. Introducción
 
-Un programa de usuario no puede programar la GPU directamente: corre en modo usuario y el acceso al
-hardware lo tiene el kernel. Esa ruta (aplicación → biblioteca CUDA → llamada al sistema → módulo del
-kernel → dispositivo PCIe) sostiene hoy la ejecución local de modelos de IA, una alternativa a pagar
-por tokens en servicios en la nube.
+Un programa de usuario no puede manejar la GPU por sí mismo: corre en modo usuario, y el único que toca
+el hardware es el kernel. Este proyecto sigue esa ruta, desde el driver hasta un modelo de IA que corre
+en la GPU, en los seis puntos de la propuesta (`docs/propuesta.pdf`):
 
-**Pregunta.** ¿Qué mecanismos del sistema operativo permiten que un programa use la GPU, y cuánto
-cambian el rendimiento, la energía y el costo al ejecutar IA en la GPU local, en la CPU local o en la nube?
+1. la GPU y sus características, incluido su consumo en reposo;
+2. el driver: qué está instalado, cómo está firmado y por qué capas pasa un programa;
+3. el acceso a CUDA y a la VRAM;
+4. la misma multiplicación de matrices en la CPU, en la GPU y con Tensor Cores;
+5. un modelo de IA con Ollama en la GPU y en la CPU;
+6. los modelos guardados en un subvolumen Btrfs propio.
 
-**Objetivo.** Caracterizar la pila Linux–driver–CUDA–aplicación en dos equipos y medir su efecto en
-cargas de cómputo y de IA, siempre contra una línea base.
+Un punto 7 responde las recomendaciones del profesor: qué herramienta de IA resuelve mejor cada tipo de
+tarea y si conviene tener la IA en el PC en vez de pagar tokens de Gemini o Claude. Su tercera
+recomendación (ciclos de reloj, temperatura y rendimiento del equipo) se mide en los puntos 1, 3, 4 y 5.
+
+**Objetivo.** Mostrar con mediciones cómo Linux controla una GPU NVIDIA, desde el driver hasta un modelo
+de IA, y decidir para qué tareas conviene un modelo local frente a uno en la nube.
+
+Hay dos portátiles: uno con Fedora y una RTX 4070 Laptop, el equipo de la propuesta, y otro con Ubuntu en
+WSL2 y una GTX 1650 Ti, donde se hicieron las mediciones de este informe.
 
 ## 2. Fundamentación
 
-### 2.1 Modo usuario, modo kernel y llamadas al sistema
+### 2.1 Modo usuario, modo kernel y llamadas al sistema (punto 2)
 
-El SO virtualiza la CPU con *ejecución directa limitada*: el proceso corre en modo usuario y, para
-hacer operaciones privilegiadas como E/S, ejecuta una instrucción *trap* que pasa al modo kernel por
-un punto de entrada definido (OSTEP, cap. 6). Los dispositivos se exponen como archivos en `/dev`;
-`ioctl` es la llamada al sistema para operaciones propias de un dispositivo. La biblioteca de usuario de
-NVIDIA (`libcuda`) abre los archivos de dispositivo del driver (en Linux nativo se esperan
-`/dev/nvidiactl`, `/dev/nvidia0` y `/dev/nvidia-uvm`) y pide al módulo, con `ioctl` y `mmap`, operaciones
-como crear el contexto o reservar memoria. E7 cuenta esas llamadas con `strace` y compara un
-programa con 10 lanzamientos de trabajo a la GPU contra uno con 1000. **Hipótesis a contrastar:** si
-el número de `ioctl` no crece con los lanzamientos, el envío de trabajo no pasa por una llamada al
-sistema en cada lanzamiento, sino por memoria que el kernel mapeó antes en el proceso.
-**[FEDORA]**: confirmar los nombres de los dispositivos en `strace_detalle.txt`.
+El SO ejecuta los procesos con *ejecución directa limitada*: el proceso corre en modo usuario y, para
+operaciones privilegiadas como la E/S, ejecuta una instrucción *trap* que pasa a modo kernel por un punto
+de entrada definido (OSTEP, cap. 6). Los dispositivos se exponen como archivos en `/dev`, e `ioctl` es la
+llamada al sistema para las operaciones propias de un dispositivo. La propuesta describe las capas así: la
+aplicación usa CUDA, CUDA llama al driver de usuario (`libcuda`) y este le habla al módulo del kernel por
+`/dev/nvidia*`. En Linux nativo se espera que el programa abra `/dev/nvidiactl`, `/dev/nvidia0` y
+`/dev/nvidia-uvm`; el punto 2 lo comprueba con `strace`.
 
-### 2.2 Drivers como módulos del kernel
+### 2.2 El driver: módulo del kernel, licencia y firma (punto 2)
 
 El driver es el software del SO que conoce los detalles de un dispositivo y los oculta detrás de una
-interfaz (OSTEP, cap. 36). En Linux, el de NVIDIA se carga como módulos: `nvidia.ko`,
-`nvidia-modeset.ko`, `nvidia-drm.ko` y `nvidia-uvm.ko`. La variante abierta funciona en GPU Turing o
-posteriores, y al enlazarse queda con licencia dual MIT/GPLv2
-([NVIDIA open-gpu-kernel-modules](https://github.com/NVIDIA/open-gpu-kernel-modules)). El módulo se
-comunica con la GPU mediante registros mapeados en memoria y transferencias DMA (OSTEP, §36.5–36.7).
+interfaz (OSTEP, cap. 36). En Linux, el de NVIDIA se carga como módulos del kernel (`nvidia`,
+`nvidia-modeset`, `nvidia-drm`, `nvidia-uvm`). La variante abierta funciona en GPU Turing o posteriores y
+tiene licencia dual MIT/GPLv2 (NVIDIA, *open-gpu-kernel-modules*). Con Secure Boot, el kernel solo carga
+módulos firmados con una clave de confianza. En Fedora, `akmods` compila el módulo para el kernel
+instalado y lo firma con una clave local que el usuario registra una vez como MOK (*Machine Owner Key*);
+sin ese registro el driver no carga (RPM Fusion, *Secure Boot* y *NVIDIA*).
 
-### 2.3 Secure Boot y firma de módulos
+### 2.3 La VRAM y el contexto CUDA (punto 3)
 
-Con Secure Boot, el kernel solo carga módulos firmados con una clave de confianza. En Fedora,
-`akmods` compila el módulo de NVIDIA para el kernel instalado y lo firma con una clave local que el
-usuario registra una vez como MOK (*Machine Owner Key*); sin ese registro el driver no carga
-([RPM Fusion, Secure Boot](https://rpmfusion.org/Howto/Secure%20Boot);
-[RPM Fusion, NVIDIA](https://rpmfusion.org/Howto/NVIDIA)). E0 registra el estado de Secure Boot, el
-firmante del módulo y el modo *lockdown* del kernel.
+La VRAM es una memoria aparte de la RAM y la administra el driver. Un programa CUDA trabaja dentro de
+un *contexto* del driver, al que quedan asociados sus módulos y sus reservas de memoria; la API de
+CUDA que usa PyTorch comparte un contexto primario por GPU (NVIDIA, *CUDA Driver API: Context
+Management* y *Primary Context Management*). El punto 3 mide cuánta VRAM ocupa ese contexto y cuánta la
+reserva. `nvidia-smi` y `nvitop` consultan al driver por NVML (`nvitop` depende de `nvidia-ml-py`, la
+biblioteca de NVML), y por eso muestran el proceso y su memoria mientras existe.
 
-### 2.4 Memoria: espacio de direcciones, DMA y memoria fijada
+### 2.4 CPU, GPU y Tensor Cores (punto 4)
 
-Cada proceso ve un espacio de direcciones virtual que el SO traduce a memoria física por páginas
-(OSTEP, caps. 13, 15 y 18). El SO puede mover o desalojar páginas a disco cuando la memoria física no
-alcanza (cap. 21). Una copia por DMA, en cambio, necesita páginas físicas que no cambien mientras dura
-la copia. Por eso la GPU no copia directamente desde memoria *paginable*: el driver copia primero a un
-búfer *fijado* (page-locked) y desde allí transfiere a la GPU; reservar el búfer del programa como
-memoria fijada evita la copia intermedia ([Harris, NVIDIA, 2012](https://developer.nvidia.com/blog/how-optimize-data-transfers-cuda-cc/)).
-E2 mide esa diferencia.
+Multiplicar dos matrices N×N cuesta 2N³ operaciones de punto flotante (FLOP) y cada elemento del
+resultado se calcula por separado, así que el trabajo se reparte bien entre muchas unidades. Una CPU de
+portátil tiene unos pocos núcleos; una GPU tiene decenas de multiprocesadores (SM) que ejecutan miles de
+hilos. Los Tensor Cores son unidades de la GPU que multiplican bloques de matrices en precisión reducida.
+PyTorch los usa con TF32 (entradas FP32 redondeadas) desde la arquitectura Ampere (PyTorch, *CUDA
+semantics*), y la arquitectura Ada de la RTX 4070 trae Tensor Cores de cuarta generación para FP16, BF16 y
+TF32 (NVIDIA, *Ada GPU Architecture*). La GTX 1650 Ti pertenece a la serie GTX 16, que no tiene Tensor
+Cores (Tom's Hardware). Usar la GPU tiene un costo que la CPU no paga: copiar los datos por PCIe a la VRAM
+y traer el resultado.
 
-La VRAM es una memoria aparte que administra el driver. En Linux nativo, una reserva que excede la
-VRAM libre falla con error de memoria agotada. En Windows con el modelo de drivers WDDM, y en WSL2
-sobre él, `cudaMalloc` puede exceder la VRAM usando memoria del sistema del host
-([NVIDIA, DGX Station Windows guide](https://docs.nvidia.com/dgx/dgx-station-windows-guide/latest/coherency.html)).
-E2 reserva hasta agotar la VRAM y registra el comportamiento en cada equipo.
+### 2.5 Modelos de lenguaje en la GPU (punto 5)
 
-**Descarga parcial como jerarquía de memoria.** Ollama reparte las capas del modelo entre VRAM y RAM
-(`num_gpu` = capas en la GPU). Cada token generado atraviesa todas las capas, de modo que las capas
-en el nivel lento (RAM y CPU) dominan el tiempo. Es la misma relación que estudia el cap. 21 entre
-memoria física y disco: el rendimiento depende de qué fracción del conjunto de trabajo está en el
-nivel rápido. E4b mide la curva.
+Ollama ejecuta modelos cuantizados: según su biblioteca, llama3.2:3b ocupa 2,0 GB y gemma3:4b 3,3 GB
+(la propuesta dice 2,9 GB para gemma3). Para generar cada token el modelo recorre todas sus capas. Si el
+modelo no cabe en la VRAM, Ollama reparte las capas entre GPU y CPU; `ollama ps` y la API `/api/ps`
+informan qué parte del modelo quedó en VRAM (Ollama, *API reference*).
 
-### 2.5 Planificación, hilos y concurrencia
+### 2.6 Gestión de energía, relojes y temperatura (puntos 1, 4 y 5)
 
-La inferencia en CPU reparte el cómputo de cada capa entre hilos que el planificador del kernel
-asigna a núcleos (OSTEP, caps. 7, 8 y 26); el número de hilos útiles está limitado por los núcleos
-físicos y por el ancho de banda de memoria. El servidor de Ollama atiende hasta `OLLAMA_NUM_PARALLEL`
-peticiones por modelo a la vez y encola las demás en orden de llegada (máximo `OLLAMA_MAX_QUEUE`)
-([FAQ de Ollama](https://docs.ollama.com/faq)): es un esquema productor/consumidor con un búfer
-acotado (caps. 30 y 31). E4c varía los hilos y E5 los clientes simultáneos; el cliente de E5 usa una
-barrera de hilos para que todas las peticiones salgan a la vez.
+La GPU cambia de estado de rendimiento según la carga, de P0 (máximo rendimiento) a P12 (mínimo)
+(`nvidia-smi --help-query-gpu`). Con cada estado cambian la frecuencia del reloj de los SM y la potencia.
+NVML informa además por qué el driver limita el reloj, con una máscara de bits: 0x1 GPU inactiva, 0x4
+límite de potencia por software, 0x8 freno por hardware, 0x20 y 0x40 limitación térmica (constantes de
+`nvidia-ml-py`). Los ciclos de reloj de la GPU se estiman como ∫ f_SM dt a partir de la telemetría; los de
+la CPU los cuenta el hardware y se leen con `perf stat` donde está disponible.
 
-### 2.6 Gestión de energía
+### 2.7 Subvolúmenes Btrfs (punto 6)
 
-La GPU cambia de estado de rendimiento según la carga: de P0 (máximo) a P12 (mínimo)
-(`nvidia-smi --help-query-gpu`). Con cada estado cambian la frecuencia de los SM y de la memoria y la
-potencia (escalado dinámico de voltaje y frecuencia). La telemetría de todos los experimentos
-registra estado P, relojes, potencia, temperatura y los motivos de limitación de reloj que reporta NVML.
+Fedora usa Btrfs por defecto en sus ediciones de escritorio desde Fedora 33 (Fedora Wiki,
+*BtrfsByDefault*). Un subvolumen es una parte del sistema de archivos con su propia jerarquía y su propio
+espacio de inodos (documentación de Btrfs, *Subvolumes*); la raíz de un subvolumen tiene el inodo 256.
+Está dentro de la misma partición, así que crear uno no exige reparticionar ni reinstalar.
 
-NVML entrega esos motivos como una máscara de bits. Algunos bits son:
-- 0x1: GPU inactiva;
-- 0x4: límite de potencia por software;
-- 0x8: freno por hardware;
-- 0x20 y 0x40: limitación térmica.
+### 2.8 La GPU en WSL2 (segundo equipo)
 
-Con ellos se distingue un reloj bajo por falta de trabajo de uno bajo porque el driver aplica un
-límite de potencia o temperatura. Por eso los ciclos estimados (∫ f_SM dt) se interpretan junto con
-el trabajo hecho (FLOP por ciclo), no solos.
+En WSL2 no se instala un driver de NVIDIA dentro de Linux: el driver de Windows se expone en WSL como
+`libcuda.so` (NVIDIA, *CUDA on WSL*). El kernel de WSL2 trae el driver `dxgkrnl`, que expone `/dev/dxg` y
+se comunica con el host Windows por el VM Bus (Microsoft, *DirectX ❤ Linux*). En este equipo la carpeta
+`/usr/lib/wsl/lib` contiene `libcuda.so.1` (punto 2). Es otra ruta hacia el hardware: el kernel de Linux
+no maneja la GPU, la reenvía a Windows.
 
-### 2.7 Sistema de archivos: subvolúmenes Btrfs
+### 2.9 IA local o pagada por tokens (punto 7)
 
-Fedora usa Btrfs por defecto en sus ediciones de escritorio desde Fedora 33
-([Fedora Wiki](https://www.fedoraproject.org/wiki/Changes/BtrfsByDefault)). Un subvolumen es una
-parte del sistema de archivos con su propia jerarquía y su propio espacio de inodos; una instantánea
-es un subvolumen que comparte al inicio todos los bloques de datos con el original, por copia en
-escritura ([documentación de Btrfs](https://btrfs.readthedocs.io/en/latest/Subvolumes.html)). E8
-coloca los modelos en un subvolumen propio, sin reparticionar, y mide si conviene comprimirlos.
-
-### 2.8 Virtualización de la GPU en WSL2
-
-En WSL2 no hay driver de NVIDIA dentro de Linux. El kernel de la máquina virtual trae `dxgkrnl`, que
-expone `/dev/dxg` y reenvía las operaciones por el VM Bus al driver de Windows; `libcuda.so` se monta
-desde Windows en `/usr/lib/wsl/lib`
-([Microsoft, DirectX ❤ Linux](https://devblogs.microsoft.com/directx/directx-heart-linux/);
-[NVIDIA, CUDA on WSL](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)). Comparar los dos
-equipos muestra qué cambia cuando la GPU llega a Linux paravirtualizada.
+Los servicios en la nube cobran por millón de tokens de entrada y de salida. Al 2026-12-11, Claude Opus 5.5
+cuesta 4 USD de entrada y 20 USD de salida por millón de tokens (Anthropic, *Pricing*), y
+gemini-3.5-flash-lite 0,30 y 2,50 USD. Gemini tiene un nivel gratuito en el que Google usa el contenido para
+mejorar sus productos; en el nivel pagado no lo usa (Google, *Gemini 3.5 Flash-Lite*). El modelo local no
+cobra por token: su costo variable es la energía, J por tarea × tarifa (COP/kWh) ÷ 3,6·10⁶, sobre un equipo
+que ya se tiene, y los datos no salen de él.
 
 ## 3. Metodología
 
 ### 3.1 Equipos
 
-| | Principal | Comparación |
+| | WSL2 (medido) | Fedora (según la propuesta) |
 |---|---|---|
-| SO | Fedora **[FEDORA: versión y kernel de E0]** | Ubuntu 24.04.5 en WSL2, kernel 6.6.87.2 |
-| CPU | **[FEDORA]** | Intel Core i5-10300H (4 núcleos, 8 hilos) |
-| GPU | RTX 4070 Laptop, 8 GB, CC 8.9, 36 SM | GTX 1650 Ti (portátil), 4 GB, CC 7.5, 16 SM |
-| Driver | 615.71.09 (módulo abierto, firmado) **[FEDORA: confirmar en E0]** | 592.82 en Windows (CUDA 13.1) |
-| Software | PyTorch, Ollama **[FEDORA: versiones]** | PyTorch 2.15.0 (CUDA 13.2), Ollama 0.40.22 |
+| SO y kernel | Ubuntu 24.04.5 en WSL2, kernel 6.6.87.2 | Fedora, con Secure Boot |
+| CPU | Intel Core i5-10300H (4 núcleos, 8 hilos) | no indicada |
+| GPU | GTX 1650 Ti (portátil), 4 GB, CC 7.5, 16 SM | RTX 4070 Laptop, 8 GB, CC 8.9, 36 SM |
+| Driver | 592.82 en Windows (CUDA 13.1) | 615.71.09, módulo abierto firmado con clave propia |
+| Software | PyTorch 2.15.0 (CUDA 13.2), Ollama 0.40.22 | Ollama |
 
-### 3.2 Experimentos
+### 3.2 Qué se mide en cada punto
 
-| ID | Variable | Línea base | Métricas |
+| Punto | Script | Medición | Línea base |
 |---|---|---|---|
-| E2 | tamaño de copia; memoria paginable o fijada; VRAM pedida | memoria paginable | GB/s; ms por reserva; error o no |
-| E3 | N ∈ {256…8192}; CPU FP32, GPU FP32, GPU FP16, GPU con copias | CPU FP32 | ms, GFLOP/s = 2N³/t, J, ciclos de SM estimados |
-| E4a | GPU o CPU; llama3.2:3b, gemma3:4b | CPU (`num_gpu=0`) | tokens/s de generación y de prompt, TTFT, J/token |
-| E4b | capas en GPU 0…todas | 0 capas | tokens/s |
-| E4c | hilos de CPU 1, 2, 4, 8 | 1 hilo | tokens/s |
-| E5 | clientes simultáneos 1, 2, 4, 8 | 1 cliente | tokens/s agregados, latencia mediana y máxima |
-| E6 | proveedor: modelos locales, Claude, Gemini | proveedor en la nube | % de acierto por categoría, latencia, USD, J |
-| E7 | programa con o sin GPU | programa sin GPU | número de ioctl y mmap; ciclos, instrucciones, fallos de página |
-| E8 | carpeta de modelos | carpeta normal | razón de compresión zstd, tiempo de instantánea |
+| 1 | `01_gpu.py` | modelo, VRAM, CC, SM, reloj máximo; estado P, potencia y reloj en reposo (10 s) | — |
+| 2 | `02_driver.sh` | módulo, versión, licencia, firma, Secure Boot, paquetes, bibliotecas, `/dev`; `strace` de un programa CUDA | el mismo programa sin GPU |
+| 3 | `03_vram.py` | VRAM usada antes, con el contexto, con 2 GiB reservados y tras liberar; tiempo de reserva | VRAM usada antes |
+| 4 | `04_matmul.py` | ms por multiplicación y GFLOP/s, N = 1024…8192; reloj, potencia, temperatura | CPU FP32 |
+| 5 | `05_ollama.py` | tokens/s, tiempo al primer token, memoria en VRAM (`ollama ps`), J/token | el mismo modelo en CPU |
+| 6 | `06_btrfs.sh` | tipo de sistema de archivos, subvolumen, partición, modelos visibles | carpeta normal |
+| 7 | `07_local_vs_nube.py` | % de acierto en 20 tareas verificables, latencia, USD y J por tarea | gemini-3.5-flash-lite en la nube |
 
-### 3.3 Protocolo y decisiones de diseño
+`scripts/run_all.sh completo` ejecuta todo y `scripts/analizar.py` genera las tablas y figuras de
+`results/<corrida>/RESUMEN.md` desde los datos crudos.
 
-- **Repeticiones y estadística.** Cómputo: 3 de calentamiento y 10 medidas por punto. IA: 3 prompts × 3
-  repeticiones por configuración. Se reporta mediana e IQR: la mediana resiste valores atípicos
-  causados por otros procesos o por cambios de frecuencia.
-- **Misma biblioteca en CPU y GPU.** E3 usa PyTorch en ambos lados (cuBLAS en GPU, bibliotecas
-  optimizadas en CPU) para comparar dispositivos y no implementaciones. TF32 desactivado: FP32 estricto.
-- **Copias incluidas y excluidas.** E3 mide la GPU con y sin copiar los datos, porque un programa
-  real paga las copias.
-- **Telemetría en un proceso aparte** (NVML para GPU; `/proc` y `/sys` para CPU; RAPL si es legible),
-  a 5–10 Hz, para no competir por el intérprete de Python con la carga medida. Energía = integral
-  trapezoidal de la potencia; ciclos de SM ≈ ∫ f_SM dt.
-- **Inferencia determinista.** Temperatura 0, semilla fija, `num_ctx` = 4096 (el contexto fija la
-  memoria del caché KV), tope de 256 tokens y prompts que piden textos largos para llegar al tope.
-  Antes de cada configuración se descarga y recarga el modelo.
-- **Calificación automática en E6.** 20 tareas con respuesta verificable (número, opción, salida de
-  código, JSON, etiqueta). Las respuestas esperadas de aritmética y código se comprobaron ejecutando
-  Python. En la nube no se usa respaldo automático a otro modelo, para no mezclar modelos.
-- **Condiciones.** Cargador conectado, perfil de energía fijo, sin otros programas pesados; se
-  registran en cada corrida.
+### 3.3 Protocolo
 
-## 4. Resultados
+- **Repeticiones.** Punto 4: 3 de calentamiento y 10 medidas por caso. Puntos 5 y 7: 3 repeticiones. Se
+  reporta la mediana y el rango intercuartílico (IQR), porque la mediana resiste valores atípicos causados
+  por otros procesos o por cambios de frecuencia.
+- **Misma biblioteca en CPU y GPU.** El punto 4 usa PyTorch en ambos lados, para comparar dispositivos y
+  no implementaciones. La GPU se mide con y sin las copias de datos, porque un programa real las paga.
+- **Telemetría en un proceso aparte** (NVML para la GPU; `/proc` y `/sys` para la CPU) cada 0,1–0,2 s.
+  Energía = integral de la potencia en el tiempo.
+- **Muestreo fijo en local**: servidor de Ollama con su configuración por defecto, temperatura 0,
+  semilla fija, contexto de 4096 tokens, tope de 256
+  tokens generados (punto 5: prompts que piden textos largos). Gemini corre con los valores por defecto del
+  modelo, incluido el razonamiento en nivel *minimal*, porque Google recomienda no cambiar la temperatura en
+  los Gemini 3 anteriores a 3.6.
+- **Peticiones a la nube**: una cada 4 s para no pasar el límite del servicio. La latencia es la de la
+  petición completa e incluye la red. El costo es el de los tokens usados al precio de lista del nivel pagado.
+- **Calificación automática en el punto 7**: 20 tareas en 5 tipos (aritmética, salida de código,
+  extracción a JSON, conceptos de SO y clasificación), cada una con una respuesta verificable.
+- **Condiciones**: cargador conectado, sin otros programas pesados y sin modelos cargados en la VRAM
+  antes de medir; `notas.md` de cada corrida las registra.
 
-Fuente de cada tabla: `results/<corrida>/RESUMEN.md`, generado por `scripts/analizar.py`.
+## 4. Resultados y análisis
 
-### 4.1 Equipo de comparación (WSL2, GTX 1650 Ti)
+Corrida `results/Cristian_20261211-180432` (perfil completo, 2026-12-11, con el cargador conectado). Las
+tablas completas están en su `RESUMEN.md`. En cada punto, **Hecho** es lo medido e **Interpretación** es
+la lectura que hace el equipo.
 
-Corrida `results/Cristian_20261211-113443` (perfil completo, 2026-12-11, cargador conectado). Las
-condiciones y las incidencias están en el archivo `notas.md` de la corrida:
+### 4.1 Propuesta frente a lo medido
 
-- E2 y E3 se repitieron con la GPU libre, porque en el primer intento seguía cargado un modelo de
-  Ollama. Los datos descartados están en `descartado_e2_e3_ollama_cargado/`.
-- E7 no se ejecutó: WSL2 no tiene `strace` ni `perf`.
-- E8 no aplica: la raíz es ext4.
+| Punto | Propuesta (RTX 4070, Fedora) | GTX 1650 Ti, WSL2 |
+|---|---|---|
+| 1. Reposo | P5/P8, 3–8 W | P8, 5,6 W, 300 MHz, 57 °C |
+| 2. Driver | módulo abierto 615.71.09 firmado; `/dev/nvidia*` | sin módulo en Linux; `libcuda` de Windows y `/dev/dxg` |
+| 3. VRAM | 2 GiB que aparecen y se liberan en `nvitop` | +2056 MiB en 0,11 s; se liberan |
+| 4. Matrices | CPU 2,2 s; GPU 118 ms (19×); Tensor Cores 31 ms (72×) | N = 8192: CPU 4,68 s; GPU 621 ms (7,5×); sin Tensor Cores |
+| 5. llama3.2:3b | GPU 101 tokens/s, CPU 10; 2,6 GB en VRAM | GPU 45,1, CPU 11,7 (3,9×); 80 % en VRAM |
+| 5. gemma3:4b | GPU 75 tokens/s; 2,9 GB | GPU 13,6, CPU 9,3 (1,5×); 55 % en VRAM |
+| 6. Btrfs | modelos en un subvolumen propio | ext4: no aplica |
+| 7. Local y nube | — | acierto: llama 60 %, gemma 50 %, Gemini 97 % |
 
-**E1.** CC 7.5, 16 SM, 4096 MiB, límite de potencia 50 W, estado P8 en reposo, enlace PCIe Gen3 x8
-(según NVML).
+La propuesta no dice el tamaño N ni la precisión de sus cifras de matrices, así que las dos columnas del
+punto 4 no se pueden comparar cifra a cifra.
 
-**E2 · Reserva de VRAM.**
-- El proceso pidió bloques de 256 MiB hasta 11 008 MiB (10,75 GiB asignados por PyTorch) antes del
-  primer error de memoria, en una GPU de 4096 MiB.
-- La VRAM usada según NVML se detuvo en 3908 MiB a partir de 3584 MiB pedidos.
-- Tiempo por bloque: mediana de 12 ms hasta 3072 MiB pedidos; mediana de 495 ms desde 3584 MiB
-  (rango 240–1594 ms).
-- Memoria que ocupa crear el contexto CUDA: 56 MiB.
+### 4.2 Punto 1: la GPU
 
-**E2 · Ancho de banda CPU↔GPU** (GB/s, mediana de 10):
+**Hecho.** GTX 1650 Ti, 4096 MiB, CC 7.5, 16 SM, reloj SM máximo de 2100 MHz, límite de potencia de 50 W,
+PCIe Gen3 x8. En 10 s de reposo: estado P8 (también apareció P0), 5,57 W, 300 MHz, 57 °C y 694 MiB de VRAM
+ocupados antes de correr cualquier programa del proyecto, con Ollama sin modelos cargados.
 
-| Tamaño | H2D paginable | H2D fijada | D2H paginable | D2H fijada |
-|---:|---:|---:|---:|---:|
-| 1 MiB | 1,28 | 1,45 | 1,03 | 1,49 |
-| 16 MiB | 1,55 | 5,89 | 1,56 | 5,97 |
-| 256 MiB | 5,93 | 6,39 | 6,37 | 6,45 |
-| 1024 MiB | 3,31 (IQR 3,07–4,54) | 6,39 | 4,07 (IQR 3,54–4,85) | 6,51 |
+**Interpretación.** El consumo en reposo cae dentro del rango de la propuesta (3–8 W). Ningún proceso de
+Linux usaba la GPU, así que los 694 MiB corresponden a Windows, que comparte la GPU con WSL2.
 
-El máximo, 6,51 GB/s, es el 83 % del límite teórico de PCIe 3.0 x8. Ese límite es
-8 GT/s × 128/130 × 8 carriles ÷ 8 bit ≈ 7,88 GB/s por dirección (codificación 128b/130b).
+### 4.3 Punto 2: el driver
 
-**E3 · Multiplicación de matrices** (ms, mediana de 10; CPU con 4 hilos de PyTorch):
+**Hecho.** `lsmod` no muestra módulos `nvidia` ni `nouveau`, `modinfo nvidia` falla y no existe
+`/dev/nvidia*`. Existe `/dev/dxg`, y `ldconfig` encuentra `libcuda.so.1` y `libnvidia-ml.so.1` en
+`/usr/lib/wsl/lib`. La traza con `strace` compara el mismo programa con y sin GPU:
 
-| N | CPU FP32 | GPU FP32 | GPU FP32 + copias | GPU FP16 |
-|---:|---:|---:|---:|---:|
-| 256 | 0,14 | 0,09 | 0,40 | 0,18 |
-| 512 | 1,11 | 0,23 | 1,19 | 0,99 |
-| 1024 | 9,65 | 1,48 | 4,11 | 7,38 |
-| 2048 | 65,45 | 9,46 | 16,27 | 41,12 |
-| 4096 | 534,05 | 76,53 | 126,37 | 329,73 |
-| 8192 | — | 624,75 | 865,00 | 2622,49 |
+| | Con GPU | Sin GPU |
+|---|---|---|
+| Biblioteca del driver que carga | `/usr/lib/wsl/lib/libcuda.so.1` | — |
+| Archivo de dispositivo que abre | `/dev/dxg` | ninguno |
+| Llamadas `ioctl` a ese archivo | 470 | 0 |
 
-- **Rendimiento.**
-  - GPU FP32: máximo de 1817 GFLOP/s (N=2048).
-  - CPU: 222–262 GFLOP/s.
-  - Aceleración en N=4096: 6,98 veces sin copias y 4,23 veces con copias.
-  - Las copias son el 77 % del tiempo de "GPU + copias" en N=256 y el 39 % en N=4096.
-- **FP16.**
-  - Rendimiento de 417–419 GFLOP/s para N ≥ 2048, 4,3 veces menos que FP32.
-  - Error relativo máximo frente a FP64: 4,9 × 10⁻⁴, contra 1,3 × 10⁻⁶ de FP32.
-  - El perfilador de PyTorch (N=2048) muestra los kernels de cuBLAS: `volta_fp16_s884gemm_fp16_128x256_ldg8_f2f_nn`
-    en FP16 y `volta_sgemm_32x128_nn` en FP32.
-- **Energía y ciclos por multiplicación en N=4096.** Son estimaciones: potencia media × tiempo y
-  reloj medio × tiempo.
+**Interpretación.** La traza muestra las capas de la propuesta en funcionamiento: el programa carga el
+driver de usuario, abre un archivo de dispositivo y le pide el trabajo al kernel con `ioctl`. Sin GPU, esas
+peticiones no existen. En WSL2 quien las recibe es `dxgkrnl`, que las reenvía a Windows (§2.8); en Fedora es
+el módulo de NVIDIA, por `/dev/nvidia*`. La licencia, la firma y Secure Boot son propiedades de ese módulo,
+que aquí no existe: se explican en §2.2 y los pasos de instalación están en `docs/instalacion.md`.
 
-  | Caso | J (GPU) | Reloj SM medio | Ciclos de SM |
-  |---|---:|---:|---:|
-  | FP32 | 3,07 | 1364 MHz | 104 × 10⁶ |
-  | FP32 + copias | 4,96 | 1627 MHz | 206 × 10⁶ |
-  | FP16 | 11,66 | 1890 MHz | 623 × 10⁶ |
+### 4.4 Punto 3: CUDA y VRAM
 
-  La operación tiene 2·4096³ = 1,37 × 10¹¹ FLOP. Eso da 1317 FLOP por ciclo en FP32 (82 por SM) y
-  220 FLOP por ciclo en FP16 (14 por SM).
-- **Motivos de reducción del reloj (NVML).**
-  - FP32 con N=8192: el bit 0x4 (límite de potencia por software) aparece en el 100 % de las
-    muestras. Potencia mediana 49,7 W (límite 50 W) y reloj 1485 MHz, con un máximo de 2100 MHz.
-  - FP16: no aparece el límite de potencia; la GPU trabaja a 1890 MHz y 36 W. En el 100 % de las
-    muestras NVML marca el bit 0x1 ("GPU inactiva") con uso de 100 %; no tenemos explicación para
-    esa contradicción.
-  - Temperatura máxima de E3: 73 °C, sin bits térmicos.
-- **Límites de la medición.** La energía de la CPU no está disponible, porque WSL2 no expone RAPL.
-  La frecuencia de la CPU tampoco es observable: `/proc/cpuinfo` muestra 2496 MHz fijos.
+![VRAM al reservar 2 GiB](../results/Cristian_20261211-180432/figuras/p3_vram.png)
 
-**E4a · Modelo local, GPU contra CPU** (3 prompts × 3 repeticiones, 256 tokens):
+**Hecho.** VRAM usada: 694 MiB antes, 749 MiB con el contexto CUDA (55 MiB), 2805 MiB con la reserva de
+2 GiB (+2056 MiB, escrita en 0,107 s) y 757 MiB tras liberar. NVML lista el proceso, pero en WSL2 no informa
+la memoria de cada proceso. Al crear el contexto y reservar, la potencia sube de 5,5 a 16,4 W y el reloj a 1350 MHz.
+6,7 s después de la reserva vuelven a 5,5 W y 300 MHz, aunque los 2 GiB siguen reservados.
 
-| Modelo | Modo | Capas en GPU | tokens/s generación (IQR) | tokens/s prompt | TTFT | W GPU |
-|---|---|---:|---:|---:|---:|---:|
-| llama3.2:3b | GPU (automático) | 21/29 (79 %) | 26,6 (25,6–26,9) | 193,1 | 0,39 s | 28,1 |
-| llama3.2:3b | CPU | 0 | 9,4 (9,1–9,6) | 42,6 | 1,71 s | 4,3 |
-| gemma3:4b | GPU (automático) | 12/35 (49 %) | 10,4 (10,0–10,6) | 57,1 | 0,90 s | 18,1 |
-| gemma3:4b | CPU | 0 | 7,9 (7,3–8,4) | 25,4 | 2,01 s | 4,4 |
+**Interpretación.** El driver administra la VRAM: la memoria liberada vuelve a él y deja 8 MiB por encima
+del contexto solo. El estado de energía depende de que la GPU tenga trabajo, no de la memoria reservada.
 
-- Las capas en GPU salen del registro del servidor (`load_tensors: offloaded 21/29 layers to GPU`).
-- El mismo registro muestra el cálculo de Ollama antes de cargar:
-  `gpu memory … available="2.8 GiB" free="3.2 GiB" minimum="457.0 MiB"`.
-- Con todas las capas, llama3.2:3b ocupa 2890 MiB, más que esos 2,8 GiB.
-- En modo CPU, la columna W GPU es la potencia de la GPU sin carga, no la energía del cálculo.
+### 4.5 Punto 4: CPU contra GPU
 
-**E4b · Descarga parcial de capas** (llama3.2:3b, tokens/s de generación):
+![Tiempo por multiplicación](../results/Cristian_20261211-180432/figuras/p4_matmul_tiempo.png)
 
-| Capas en GPU | 0 | 4 | 8 | 12 | 16 | 20 | 24 | 29 (todas) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| tokens/s | 10,1 | 10,2 | 10,0 | 12,8 | 15,1 | 23,3 | 36,7 | 59,4 |
+| Caso | ms, N = 4096 | ms, N = 8192 | GFLOP/s, N = 8192 | Veces frente a CPU, N = 8192 | J de la GPU por multiplicación, N = 8192 |
+|---|---:|---:|---:|---:|---:|
+| cpu-fp32 | 522,6 | 4676,1 | 235 | 1,0 | — |
+| gpu-fp32 | 77,1 | 620,6 | 1772 | 7,5 | 30,4 |
+| gpu-fp32+copia | 126,1 | 849,6 | 1294 | 5,5 | 36,3 |
+| gpu-fp16 | 329,2 | 2630,0 | 418 | 1,8 | 93,0 |
 
-Con las 29 capas: 100 % en GPU, 2890 MiB de VRAM, 48,8 W y 0,84 J/token (solo GPU).
+**Hecho.**
+- GPU FP32 es entre 6,7 y 7,5 veces más rápida que la CPU para N de 1024 a 8192. Con las copias por PCIe la
+  ventaja baja a 2,6× en N = 1024 y a 5,5× en N = 8192.
+- TF32 se omite: requiere CC 8.0 y esta GPU es 7.5.
+- FP16 es entre 4,2 y 5,1 veces más lenta que FP32. Su error relativo frente a FP64 es 4,9·10⁻⁴; el de
+  FP32 es 1,3·10⁻⁶.
+- En gpu-fp32 con N = 8192 la GPU consume 49,6 W de mediana, con un límite de 50 W. NVML marca el límite de
+  potencia por software en el 98,8 % de las muestras, y el reloj queda en 1500 MHz de 2100. En FP16 la GPU
+  usa 35,4 W a 1890 MHz, sin ese límite. La temperatura máxima es 70 °C.
+- Ciclos de reloj de los SM por multiplicación con N = 8192: 928 millones en FP32 y 4971 millones en FP16.
+- En las fases FP16, NVML marca «GPU inactiva» (bit 0x1) con una utilización del 100 %. Es una
+  contradicción de la lectura, y ese bit no se usa.
+- PyTorch usa 4 hilos en la CPU, que tiene 8 procesadores lógicos: la utilización medida es del 51 %.
+- En WSL2 la frecuencia de la CPU se lee fija en 2496 MHz, la temperatura y la energía de la CPU no están
+  disponibles, y `perf` no está instalado. Por eso no se informan los ciclos ni la energía de la CPU.
 
-**E4c · Hilos de CPU** (llama3.2:3b): 1 hilo 4,7; 2 hilos 7,6; 4 hilos 10,7; 8 hilos 6,7 tokens/s.
-Uso de CPU: 13, 26, 51 y 100 %.
+![Telemetría de las multiplicaciones](../results/Cristian_20261211-180432/figuras/p4_telemetria.png)
 
-**E5 · Concurrencia** (llama3.2:3b, `OLLAMA_NUM_PARALLEL=2`, 3 lotes por punto):
+**Interpretación.** La GPU gana porque reparte el cálculo entre sus SM, pero en este portátil el límite de
+potencia de 50 W la frena: el driver baja el reloj para no pasarlo. Una comparación justa incluye las
+copias, porque cuestan más en proporción cuanto menor es la matriz. La lentitud de FP16 en la serie GTX 16
+coincide con lo reportado en el issue #206832 de PyTorch (FP16 unas 5 veces más lento que FP32); la medición
+no establece la causa. Los 31 ms con Tensor Cores de la propuesta no se pueden reproducir en esta GPU, que no los tiene.
 
-| Clientes | tokens/s agregados | tokens/s por cliente | Latencia mediana | Latencia máxima |
-|---:|---:|---:|---:|---:|
-| 1 | 28,2 | 28,6 | 4,5 s | 4,5 s |
-| 2 | 40,1 | 20,6 | 6,4 s | 6,4 s |
-| 4 | 36,2 | 18,9 | 10,5 s | 14,2 s |
-| 8 | 38,1 | 19,2 | 16,6 s | 26,9 s |
+### 4.6 Punto 5: modelo de IA con Ollama
 
-**E6 · Banco de 20 tareas, solo modelos locales.** La nube no se ejecutó: requiere credenciales y
-gasto, pendiente de autorización.
-- Acierto total: llama3.2:3b 60 %; gemma3:4b 50 %.
-- Latencia mediana: 0,45 s y 1,09 s.
-- Energía de GPU de las 60 respuestas: 713 J y 2056 J.
-- Por categoría (llama / gemma):
-  - clasificación 100 / 100;
-  - conceptos de SO 100 / 75;
-  - extracción JSON 75 / 50;
-  - salida de código 25 / 25;
-  - aritmética 0 / 0.
-- Con temperatura 0, las 3 repeticiones dieron el mismo veredicto en cada tarea. Las repeticiones
-  solo aportan información sobre la latencia.
-- Ejemplos de error en aritmética:
-  - llama3.2:3b respondió 1825 donde se esperaba 46 800.
-  - En ar2 (1500/101 redondeado a 2 decimales = 14,85), gemma3:4b respondió 14,84. Truncó en vez de
-    redondear, y el calificador lo cuenta como error.
+![Tokens por segundo](../results/Cristian_20261211-180432/figuras/p5_tokens.png)
 
-### 4.2 Equipo principal (Fedora, RTX 4070 Laptop) **[FEDORA]**
+**Hecho.**
+- llama3.2:3b genera 45,1 tokens/s en GPU (IQR 44,7–45,6) y 11,7 en CPU (3,9×). El primer token tarda
+  0,30 s en GPU y 1,37 s en CPU.
+- gemma3:4b genera 13,6 tokens/s en GPU y 9,3 en CPU (1,5×).
+- `ollama ps` informa para llama3.2:3b 2799 MiB, de los cuales 2238 MiB (80 %) están en VRAM: 26 de sus 29
+  capas. Para gemma3:4b informa 2802 MiB, con 1530 MiB (55 %) en VRAM: 14 de 35 capas.
+- En modo GPU, llama3.2:3b lleva el reloj SM a 1875 MHz de mediana, con 47 W de potencia media y hasta
+  76 °C. gemma3:4b lo deja en 555 MHz, con 19 W y 34 % de utilización mediana.
+- Energía de la GPU por token: 1,06 J con llama3.2:3b y 1,44 J con gemma3:4b. La energía de la CPU no se
+  puede medir en WSL2.
+- Al pedirle a Ollama que reserve dos contextos en vez de uno, llama3.2:3b baja a 21 capas en la GPU y a
+  29,4 tokens/s; en CPU queda en 11,5 (`ollama_contexto_doble.csv`).
 
-Completar con la corrida completa en Fedora, siguiendo el mismo orden de 4.1.
+![Telemetría de la inferencia](../results/Cristian_20261211-180432/figuras/p5_telemetria.png)
 
-### 4.3 Comparación entre equipos **[FEDORA]**
+**Interpretación.** Con 4 GB ninguno de los dos modelos cabe entero en la VRAM. Ollama reparte las capas entre
+GPU y CPU, y cada token espera a la parte que corre en la CPU. La prueba de los dos contextos lo confirma: con
+el mismo modelo, quitar 5 capas de la GPU reduce la velocidad un 35 %. Por eso gemma3:4b, con menos de la
+mitad de las capas en la GPU, gana poco, y su GPU pasa la mayor parte del tiempo con el reloj bajo. La
+propuesta mide 10× con 8 GB de VRAM.
 
-`python scripts/analizar.py results/<fedora> results/<wsl> --comparar results/comparacion`.
+### 4.7 Punto 6: Btrfs
 
-## 5. Análisis
+**Hecho.** En WSL2 los modelos están en `~/.ollama/models`, sobre ext4 en la partición raíz (`/dev/sdd`).
 
-Para cada hipótesis de la propuesta se separa el **hecho** (lo medido), la **interpretación** (la
-explicación propuesta) y lo **pendiente** (lo que falta para confirmarla). Por ahora solo hay datos
-de WSL2. Fedora puede contradecir cualquiera de estas lecturas.
+**Interpretación.** El subvolumen es la parte de la propuesta que no se probó, porque este equipo no usa
+Btrfs. Queda preparado `06_btrfs.sh` para Fedora: `--plan` muestra los pasos, `--aplicar` los ejecuta y
+`--verificar` comprueba el subvolumen (inodo 256 y `btrfs subvolume show`), que está en la misma partición
+(`findmnt`), que las particiones no cambian (`lsblk`) y que Ollama ve los modelos (`ollama list`).
 
-**H1. La GPU supera a la CPU solo por encima de un tamaño, por el costo de copiar.**
-- *Hecho.* Sin copias, la GPU es más rápida desde N=256. Con copias, la CPU gana en N=256
-  (0,14 contra 0,40 ms) y en N=512 (1,11 contra 1,19 ms); la GPU gana desde N=1024 (9,65 contra
-  4,11 ms).
-- *Hecho.* La proporción de tiempo en copias baja del 77 % (N=256) al 39 % (N=4096). Mover N×N datos
-  cuesta O(N²) y multiplicar cuesta O(N³), así que el cálculo pesa más a medida que N crece.
-- *Interpretación.* Se confirma en este equipo, con el punto de cruce entre N=512 y N=1024.
-- *Pendiente.* El cruce en Fedora, con otro bus y otra CPU.
+### 4.8 Punto 7: local frente a nube
 
-**H2. La memoria fijada da más ancho de banda que la paginable.**
-- *Hecho.* La memoria fijada iguala o supera a la paginable en todos los tamaños. La diferencia
-  depende del tamaño:
-  - 3,8 veces en 16 MiB;
-  - 1,6 a 1,9 veces en 1024 MiB, con IQR amplio en la paginable;
-  - 8 % o menos en 64 y 256 MiB.
-- *Interpretación.* Coincide con el mecanismo documentado: el driver copia la memoria paginable a un
-  búfer fijado temporal antes del DMA (Harris, 2012). No sabemos por qué la penalización casi
-  desaparece en 64–256 MiB.
-- *Pendiente.* Repetir en Fedora para separar el efecto de la capa de virtualización de WSL2.
+![Acierto por tipo de tarea](../results/Cristian_20261211-180432/figuras/p7_acierto.png)
 
-**H3. La velocidad cae al bajar la fracción de capas en VRAM.**
-- *Hecho.* La velocidad crece con las capas en GPU, pero no de forma lineal. Con 0 a 8 capas
-  (0–35 % del modelo) no hay ganancia: 10,0–10,2 tokens/s. Con todas, 59,4 tokens/s, 5,9 veces más
-  que con ninguna.
-- *Hecho.* El modo automático de Ollama colocó 21 de 29 capas (26,6 tokens/s). El registro muestra
-  por qué: Ollama toma la VRAM libre (3,2 GiB), le resta un mínimo de reserva (457 MiB) y quedan
-  2,8 GiB, menos de los 2890 MiB que ocupa el modelo completo. Al forzar las 29 capas, el modelo sí
-  cupo y fue 2,2 veces más rápido. Esto explica la diferencia "forzado contra automático" que vimos
-  en las pruebas preliminares.
-- *Interpretación* (OSTEP cap. 21, memoria más allá de la física). Cada token atraviesa todas las
-  capas en orden. Mientras parte de ellas esté en la CPU, esa parte marca el ritmo, como cuando parte
-  del conjunto de trabajo de un proceso está en swap.
-- *Interpretación.* En gemma3:4b solo el 49 % cupo en 4 GB, y por eso la GPU apenas mejora a la CPU
-  (1,3 veces).
+**Hecho.** Se hicieron 3 repeticiones de las 20 tareas por modelo. Las respuestas esperadas de aritmética y
+de salida de código se comprobaron con Python. Las 60 peticiones a Gemini respondieron sin errores.
 
-**H4. El rendimiento agregado crece con los clientes hasta `OLLAMA_NUM_PARALLEL` y luego solo crece
-la latencia.**
-- *Hecho.* Rendimiento agregado:
-  - de 1 a 2 clientes sube 42 % (28,2 → 40,1 tokens/s);
-  - con 4 y 8 clientes no sube (36,2 y 38,1).
-- *Hecho.* La latencia mediana pasa de 4,5 s a 16,6 s, y la máxima llega a 26,9 s con 8 clientes.
-- *Interpretación.* Encaja con la documentación de Ollama: hay 2 ranuras de ejecución, y las demás
-  peticiones esperan en una cola en orden de llegada. Es un problema de productor/consumidor con
-  búfer acotado (OSTEP cap. 30).
-- *Interpretación.* Con 2 clientes, cada uno recibe 20,6 tokens/s en vez de 28,6: las dos ranuras
-  comparten la misma GPU.
+| Herramienta | Acierto | Latencia mediana | J de la GPU por tarea | USD por tarea |
+|---|---:|---:|---:|---:|
+| llama3.2:3b (local) | 60 % | 0,34 s | 16,0 | — |
+| gemma3:4b (local) | 50 % | 1,03 s | 36,3 | — |
+| gemini-3.5-flash-lite (nube) | 97 % (58 de 60) | 0,52 s | — | 0,0000523 |
 
-**H5. El modelo local iguala a la nube en clasificación y falla más en aritmética y código.**
-- *Hecho* (solo la parte local). Ambos modelos aciertan el 100 % en clasificación, el 0 % en
-  aritmética y el 25 % en salida de código.
-- *Pendiente.* La comparación con la nube y el costo por tarea. Requieren ejecutar E6 con Claude y
-  Gemini (autorización de gasto).
+| Acierto por tipo de tarea | llama3.2:3b | gemma3:4b | gemini-3.5-flash-lite |
+|---|---:|---:|---:|
+| Clasificación | 100 % | 100 % | 100 % |
+| Conceptos de SO | 100 % | 75 % | 100 % |
+| Extracción a JSON | 75 % | 50 % | 100 % |
+| Salida de código | 25 % | 25 % | 83 % |
+| Aritmética | 0 % | 0 % | 100 % |
 
-**H6. En Linux nativo, pedir más VRAM de la que hay produce error; en WSL2 se atiende con memoria del
-host, a costa de latencia.**
-- *Hecho* (parte WSL2). Ocurrieron tres cosas:
-  - no hubo error hasta 10,75 GiB pedidos en una GPU de 4 GiB;
-  - NVML se quedó en 3908 MiB;
-  - cada reserva pasó de 12 ms a 495 ms de mediana, 41 veces más.
-- *Interpretación.* Coincide con el comportamiento de WDDM documentado por NVIDIA. No sabemos qué fija
-  el límite de 11 008 MiB. Una hipótesis por verificar es la "memoria compartida de GPU" que reporta
-  el Administrador de tareas de Windows.
-- *Pendiente.* La parte de Fedora.
+- Los dos fallos de Gemini son de la misma tarea, contar las letras «s» de un texto: acertó en una repetición
+  y falló en dos. En los modelos locales el texto varió en 3 tareas de llama3.2:3b, pero el acierto
+  de cada tarea fue el mismo en las tres repeticiones.
 
-**Hallazgos no previstos**
+| Costo de 1000 tareas | Consumo | COP |
+|---|---|---:|
+| llama3.2:3b (local) | 0,0044 kWh de la GPU | 4,7 |
+| gemma3:4b (local) | 0,0101 kWh de la GPU | 10,7 |
+| gemini-3.5-flash-lite, precio de lista | 0,052 USD | 185 |
+| gemini-3.5-flash-lite, nivel gratuito (el usado aquí) | dentro de la cuota | 0 |
 
-1. **FP16 es más lento que FP32 en esta GPU.**
-   - *Hecho.* FP16 rinde 4,3 veces menos que FP32, con más reloj (1890 contra 1364 MHz), sin límite
-     de potencia y con 6 veces más ciclos de SM por multiplicación.
-   - *Hecho.* cuBLAS elige el kernel `volta_fp16_s884gemm_fp16_128x256_ldg8_f2f_nn`. La GTX 1650 Ti
-     no tiene Tensor Cores.
-   - *Hecho.* Una issue de PyTorch reporta el mismo kernel y la misma lentitud en una GTX 1660 Ti
-     (pytorch/pytorch#206832). Su autor identifica ese kernel como uno de instrucciones HMMA (Tensor
-     Cores) y le atribuye la lentitud. Nadie de NVIDIA ni de PyTorch lo confirmó, y la issue se cerró
-     como duplicada de #203966.
-   - *Interpretación* (no verificada). El límite viene de la biblioteca y no del hardware.
-   - *Predicción para Fedora.* La RTX 4070 tiene Tensor Cores, así que allí FP16 debería superar a
-     FP32.
-2. **El reloj no mide el trabajo útil.**
-   - *Hecho.* En FP32 grande la GPU llega al límite de potencia (50 W) y el driver baja el reloj
-     (bit 0x4 en el 100 % de las muestras). FP16 corre con el reloj más alto y hace 6 veces menos
-     FLOP por ciclo.
-   - *Interpretación.* Esto responde a la recomendación del profesor sobre ciclos de reloj: con DVFS,
-     la frecuencia la decide la política de energía del driver según la potencia y la temperatura.
-     Para comparar eficiencia sirven los FLOP por ciclo o por julio, no los MHz.
-3. **Más hilos no es más rápido.**
-   - *Hecho.* Con 8 hilos la CPU llega al 100 % y genera 37 % menos tokens/s que con 4. El
-     i5-10300H tiene 4 núcleos físicos y 8 hilos.
-   - *Interpretación* (no verificada). Los hilos hermanos de SMT compiten por las mismas unidades de
-     ejecución. El planificador del hipervisor de WSL2 también puede influir.
-   - *Pendiente.* Repetir en Fedora.
+El costo local usa como referencia la tarifa de EPM de noviembre de 2026 (1062,80 COP/kWh, costo unitario
+residencial), y la conversión, la TRM del 2026-12-11 (3530,93 COP).
 
-**Costo: ¿IA local o tokens pagados?** La respuesta completa requiere los datos de la nube (E6) y la
-tarifa de energía, que el equipo debe completar en `config/precios.json`. El costo local de energía
-por token es J/token × tarifa (COP/kWh) ÷ 3,6 × 10⁶. En este equipo el mejor caso fue 0,84 J/token
-(solo GPU, modelo completo en VRAM). Ese valor no incluye la CPU ni el resto del portátil.
+**Interpretación.** En clasificación los tres modelos empatan, y en conceptos de SO llama3.2:3b iguala a
+Gemini: ahí el modelo local basta. En aritmética, salida de código y extracción a JSON, Gemini acierta más.
+La latencia no decide: llama3.2:3b y Gemini responden en medio segundo o menos. El costo tampoco decide en
+tareas cortas: a precio de lista Gemini cuesta unas 40 veces la energía de la GPU con llama3.2:3b, pero son
+menos de 200 COP por cada mil tareas. Deciden el acierto y la privacidad: en el nivel gratuito, Google usa el
+contenido para mejorar sus productos.
 
-- **Un equipo por tipo.** Los resultados describen dos portátiles concretos; no se generalizan a
-  otras GPU sin medirlas. La diferencia entre equipos mezcla GPU, CPU, driver y virtualización.
-- **Telemetría muestreada.** NVML entrega la potencia como un valor promediado por el driver y se lee
-  a 5–10 Hz: las fases más cortas que el periodo de muestreo no tienen energía confiable. Los ciclos de
-  SM son una estimación (∫ f dt), no un contador de hardware.
-- **Energía de la CPU.** RAPL requiere permisos de administrador en kernels recientes y no existe en
-  WSL2; sin él, J/token solo cuenta la GPU. En modo CPU eso subestima el consumo total.
-- **En WSL2, NVML ve la GPU completa**, incluida la memoria que usa Windows; las cifras de VRAM usada
-  incluyen otros procesos del host.
-- **Modelos cuantizados (Q4) y pequeños** (3–4 mil millones de parámetros). La comparación con la
-  nube enfrenta modelos de tamaños muy distintos; mide qué se obtiene con cada opción, no qué
-  arquitectura es mejor.
-- **Banco de 20 tareas.** Sirve para detectar diferencias grandes por categoría; no estima con
-  precisión diferencias pequeñas. Con 4 tareas por categoría, un acierto equivale a 25 puntos.
-- **Prompts y salida fijos** (256 tokens, contexto 4096): otras longitudes cambian el peso relativo de
-  la lectura del prompt y de la generación.
-- **Condiciones térmicas.** Corridas largas calientan el portátil; la telemetría registra la
-  temperatura y los motivos de limitación de reloj para detectarlo, pero no se controla la temperatura ambiente.
+## 5. Conclusiones
 
-## 7. Conclusiones
+1. **El programa nunca toca la GPU.** CUDA llama a `libcuda`, y esta a un driver del kernel. En WSL2 ese
+   driver es `dxgkrnl`, que reenvía a Windows. La traza lo muestra: 470 llamadas `ioctl` a `/dev/dxg` con
+   GPU y ninguna sin ella.
+2. **El driver administra la VRAM y la energía.** El contexto CUDA ocupa 55 MiB. 2 GiB se reservan en
+   0,1 s y vuelven al driver al liberarlos. La GPU regresa a P8 y 5,5 W unos segundos después de terminar el
+   trabajo, aunque conserve la memoria.
+3. **La GPU multiplica matrices 7,5 veces más rápido que la CPU en FP32 (N = 8192), y 5,5 veces contando las
+   copias.** En el portátil la limita la potencia: con 50 W el driver baja el reloj a 1500 MHz. Sin Tensor
+   Cores, FP16 resulta más lento que FP32, así que bajar la precisión solo ayuda si el hardware la acelera.
+4. **En un modelo de lenguaje decide la VRAM.** Con 4 GB ninguno de los dos modelos cabe entero, y la ganancia
+   sobre la CPU es de 3,9× con 26 de 29 capas en la GPU (llama3.2:3b) y de 1,5× con 14 de 35 (gemma3:4b).
+5. **Local o nube, según la tarea.** El modelo local conviene para clasificar y para preguntas cortas de
+   conceptos, donde llama3.2:3b iguala a Gemini, y cuando los datos no deben salir del equipo. Para
+   aritmética (0 % frente a 100 %), salida de código (25 % frente a 83 %) y extracción a JSON conviene
+   Gemini, que a precio de lista cuesta 185 COP por cada mil tareas cortas.
 
-> **Provisionales.** Se basan solo en el equipo de comparación (WSL2). Se revisan con la corrida de
-> Fedora **[FEDORA]** y con E6 en la nube **[NUBE]**.
-
-1. **La GPU solo compensa por encima de un tamaño de trabajo.** En este equipo, con las copias
-   incluidas, el punto de cruce está entre N=512 y N=1024. Debajo de él, mover los datos por PCIe y
-   lanzar el trabajo cuesta más que calcular en la CPU.
-2. **En la IA local, la VRAM decide la velocidad.** El modelo es 5,9 veces más rápido cuando cabe
-   entero en la GPU. Con menos de un tercio de las capas en VRAM no hay ganancia. Con 4 GB, gemma3:4b
-   no cabe y la GPU apenas mejora a la CPU. El modo automático de Ollama reserva 457 MiB y coloca
-   menos capas de las que caben.
-3. **La concurrencia la limita el servidor, no el número de clientes.** Por encima de
-   `OLLAMA_NUM_PARALLEL` solo crecen la cola y la latencia.
-4. **Los modelos locales pequeños sirven para unas tareas y no para otras.** Clasifican bien, extraen
-   datos a medias y fallan en aritmética y en predecir la salida de un programa. Comparar con la nube
-   y calcular el costo por tarea depende de E6 **[NUBE]**.
-5. **El reloj de la GPU no mide el trabajo útil.** Bajo carga FP32 la GPU llega a su límite de
-   potencia y el driver baja la frecuencia. FP16, en cambio, corre a más frecuencia y rinde 6 veces
-   menos por ciclo. Para medir eficiencia sirven los FLOP por ciclo y por julio.
-6. **WSL2 oculta el agotamiento de la VRAM.** Atiende el pedido con memoria del host y cada reserva
-   tarda 41 veces más. En Linux nativo esperamos un error de memoria **[FEDORA]**.
+**Limitaciones.** Las mediciones son de un solo equipo, sin repetir la corrida completa. El equipo con Fedora
+no se midió: la firma del módulo, Secure Boot, los Tensor Cores y el subvolumen Btrfs se explican, pero no se
+comprueban aquí. En WSL2 no se pueden leer la energía, la frecuencia ni la
+temperatura de la CPU, ni la memoria de cada proceso en la GPU. El costo local cuenta solo la energía de
+la GPU. El punto 7 usa 20 tareas cortas, 4 por tipo, y un solo modelo de nube, de la gama
+liviana *Flash-Lite*; sus porcentajes no se extienden a tareas largas ni a otros modelos. Claude no se midió.
 
 ## Referencias
 
-- Arpaci-Dusseau, R. H. y Arpaci-Dusseau, A. C. *Operating Systems: Three Easy Pieces*. Caps. 2, 6, 7, 8, 13, 15, 18, 21, 26, 30, 31 y 36. https://pages.cs.wisc.edu/~remzi/OSTEP/
-- Harris, M. (2012). *How to Optimize Data Transfers in CUDA C/C++*. NVIDIA Technical Blog.
-- NVIDIA. *open-gpu-kernel-modules* (README y COPYING). GitHub.
-- NVIDIA. *CUDA on WSL User Guide*.
-- NVIDIA. *DGX Station Windows guide: Mixed Coherency Environment*.
-- Microsoft (2020). *DirectX ❤ Linux*. DirectX Developer Blog.
-- RPM Fusion. *Howto/NVIDIA* y *Howto/Secure Boot*.
+- EPM. *Tarifas y costo de energía eléctrica, mercado regulado, noviembre de 2026*. https://www.epm.com.co/content/dam/epm/clientes-y-usuarios/energia/tarifas-energia/Tarifas%202026/11.PublicacionTarifasNoviembre182026_ANT_OM.pdf
+- Superintendencia Financiera de Colombia. *TRM vigente el 2026-12-11*, en datos.gov.co. https://www.datos.gov.co/resource/32sa-8pi3.json
+- Arpaci-Dusseau, R. H. y Arpaci-Dusseau, A. C. *Operating Systems: Three Easy Pieces*, caps. 6 y 36. https://pages.cs.wisc.edu/~remzi/OSTEP/
+- NVIDIA. *open-gpu-kernel-modules* (README y COPYING). https://github.com/NVIDIA/open-gpu-kernel-modules
+- RPM Fusion. *Howto/Secure Boot* y *Howto/NVIDIA*. https://rpmfusion.org/Howto/NVIDIA
+- NVIDIA. *CUDA Driver API: Context Management* y *Primary Context Management*. https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__CTX.html
+- NVIDIA. *NVIDIA Ada GPU Architecture* (whitepaper): "Compared to Ampere, Ada delivers more than double the FP16, BF16, TF32, INT8, and INT4 Tensor TFLOPS". https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf
+- PyTorch. *CUDA semantics*, sección "TensorFloat-32 (TF32) on Ampere (and later) devices" (versión 2.15). https://docs.pytorch.org/docs/2.15/notes/cuda.html
+- Tom's Hardware. *Nvidia GeForce GTX 1660 Review: Turing TU116* (la serie GTX 16 no tiene Tensor Cores). https://www.tomshardware.com/reviews/nvidia-geforce-gtx-1660-turing-tu116,6027.html
+- PyTorch. Issue #206832, *fp16 GEMM ~5x slower than fp32 on GTX 16-series* (cerrada como duplicada de #203966). https://github.com/pytorch/pytorch/issues/206832
 - Ollama. *API reference* y *FAQ*. https://docs.ollama.com
-- Btrfs. *Subvolumes*. https://btrfs.readthedocs.io
-- Fedora Project. *Changes/BtrfsByDefault*.
-- Anthropic. *Pricing*. https://platform.claude.com/docs/en/about-claude/pricing (consultado 2026-12-11).
-- Google. *Gemini API pricing*. https://aistudio.google.com/docs/pricing (consultado 2026-12-11).
-- PyTorch. Issue #206832, *fp16 GEMM ~5x slower than fp32 on GTX 16-series (TU116/TU117, no tensor cores)* (abierta el 2026-11-26, cerrada como duplicada de #203966). https://github.com/pytorch/pytorch/issues/206832
-- Basler. *Transfer Speeds Explained: Gigatransfers per Second (GT/s)* (PCIe 3.0: 8 GT/s, 128b/130b, 984,6 MB/s por carril). https://docs.baslerweb.com/knowledge/transfer-speeds-explained-gigatransfers-per-second-gts
-- NVIDIA. *nvidia-ml-py* (`pynvml`): constantes `nvmlClocksEventReason*` (0x1 GPU inactiva, 0x4 límite de potencia por software, 0x8 freno por hardware, 0x20/0x40 térmico).
+- NVIDIA. *nvidia-ml-py* (`pynvml`): constantes `nvmlClocksEventReason*`. https://pypi.org/project/nvidia-ml-py/
+- Fedora Project. *Changes/BtrfsByDefault*. https://www.fedoraproject.org/wiki/Changes/BtrfsByDefault
+- Btrfs. *Subvolumes*. https://btrfs.readthedocs.io/en/latest/Subvolumes.html
+- NVIDIA. *CUDA on WSL User Guide*. https://docs.nvidia.com/cuda/wsl-user-guide/index.html
+- Microsoft (2020). *DirectX ❤ Linux*. https://devblogs.microsoft.com/directx/directx-heart-linux/
+- Anthropic. *Pricing* y *API versions* (consultados 2026-12-11). https://platform.claude.com/docs/en/about-claude/pricing
+- Google. *Gemini 3.5 Flash-Lite* (precios y uso de datos), *Thinking* y *Prompting strategies* (consultados 2026-12-11). https://aistudio.google.com/docs/models/gemini-3.5-flash-lite

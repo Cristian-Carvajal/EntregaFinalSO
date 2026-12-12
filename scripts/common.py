@@ -21,6 +21,28 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 
 
+def load_env(path: Path = ROOT / ".env") -> list[str]:
+    """Carga líneas NOMBRE=VALOR de .env en el entorno, sin pisar variables ya definidas.
+
+    Sirve para las credenciales del punto 7 (ANTHROPIC_API_KEY, GEMINI_API_KEY). Ignora líneas vacías,
+    comentarios y valores vacíos. Devuelve solo los nombres cargados, nunca los valores.
+    """
+    if not path.exists():
+        return []
+    loaded = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        name = name.removeprefix("export ").strip()
+        value = value.strip().strip('"').strip("'")
+        if name and value and name not in os.environ:
+            os.environ[name] = value
+            loaded.append(name)
+    return loaded
+
+
 def results_dir(explicit: str | None = None) -> Path:
     """Devuelve la carpeta de resultados de la corrida actual.
 

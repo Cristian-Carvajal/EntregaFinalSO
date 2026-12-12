@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# Ejecuta todos los experimentos y deja los datos crudos en results/<host>_<fecha>/.
+# Ejecuta las mediciones de los puntos 1 a 7 y deja los datos crudos en results/<equipo>_<fecha>/.
 #
 # Uso:
-#   scripts/run_all.sh rapido      # prueba de humo, ~10 min: verifica que todo funcione
-#   scripts/run_all.sh completo    # corrida para el informe, ~1-2 h
+#   scripts/run_all.sh rapido      # prueba de humo: verifica que todo funcione
+#   scripts/run_all.sh completo    # corrida para el informe (19 min en la GTX 1650 Ti; la nube suma ~5 min)
 #
 # Variables opcionales:
-#   MODELOS="llama3.2:3b gemma3:4b"   modelos para E4/E6
-#   NUBE="claude:claude-opus-5-5 gemini:gemini-3.8-flash"   proveedores de nube para E6
-#   OLLAMA_NUM_PARALLEL               valor con que se inició el servidor (para E5)
+#   MODELOS="llama3.2:3b gemma3:4b"                          modelos de los puntos 5 y 7
+#   NUBE="gemini:gemini-3.5-flash-lite"                     proveedores de nube del punto 7
 #
-# Condiciones a controlar y anotar (afectan los resultados): portátil conectado a la
-# corriente, perfil de energía, sin otros programas pesados abiertos, temperatura inicial.
+# Antes de correr: portátil conectado a la corriente, perfil de energía fijo, sin otros
+# programas pesados abiertos. No editar este script mientras corre: bash lo lee por partes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PERFIL="${1:-rapido}"
@@ -20,16 +19,13 @@ export RUN_DIR="${RUN_DIR:-results/$(hostname)_$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$RUN_DIR"
 MODELOS="${MODELOS:-llama3.2:3b gemma3:4b}"
 NUBE="${NUBE:-}"
-PRIMERO="${MODELOS%% *}"
 
 if [ "$PERFIL" = "rapido" ]; then
-  REPS=1; SIZES="512 2048"; LLM_REPS=1; NPRED=64; CLIENTES="1 2"; CAPAS="0 8 16"; HILOS="2 4"
+  REPOSO=3; HOLD=3; REPS=2; WARMUP=1; SIZES="512 2048"; LLM_REPS=1; NPRED=64; TAREAS_REPS=1
 else
-  REPS=10; SIZES="256 512 1024 2048 4096 8192"; LLM_REPS=3; NPRED=256; CLIENTES="1 2 4 8"
-  CAPAS="0 4 8 12 16 20 24"; HILOS="1 2 4 8"
+  REPOSO=10; HOLD=15; REPS=10; WARMUP=3; SIZES="1024 2048 4096 8192"; LLM_REPS=3; NPRED=256; TAREAS_REPS=3
 fi
 echo "Perfil: $PERFIL | resultados en $RUN_DIR"
-echo "$PERFIL" > "$RUN_DIR/perfil.txt"
 # notas.md se crea solo si no existe, para no borrar notas escritas a mano
 [ -f "$RUN_DIR/notas.md" ] || cat > "$RUN_DIR/notas.md" <<EOF
 # Condiciones de la corrida $(basename "$RUN_DIR")
@@ -38,33 +34,40 @@ echo "$PERFIL" > "$RUN_DIR/perfil.txt"
 - Perfil: $PERFIL
 - Cargador conectado (detectado): $(cat /sys/class/power_supply/A*/online 2>/dev/null | head -1 || echo desconocido)
 - Perfil de energía (detectado): $(powerprofilesctl get 2>/dev/null || echo desconocido)
-- Temperatura GPU al inicio: $(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader 2>/dev/null) °C
-- OLLAMA_NUM_PARALLEL del servidor: ${OLLAMA_NUM_PARALLEL:-desconocido}
+- Temperatura de la GPU al inicio: $(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader 2>/dev/null) °C
 - Programas abiertos durante la corrida: (completar)
 - Observaciones: (completar)
 EOF
 
 paso() { printf '\n\033[1m### %s\033[0m\n' "$1"; }
-
-paso "E0 inventario";            bash scripts/00_inventario.sh "$RUN_DIR" > /dev/null
-paso "E1 características GPU";   $PYTHON scripts/01_gpu_info.py > /dev/null
-# La VRAM que ocupe un modelo de Ollama cargado contaminaría E2 y E3: se descargan todos.
-$PYTHON -c "import sys; sys.path.insert(0, 'scripts'); import ollama_client as oc; print('Modelos descargados de la VRAM:', oc.unload_all())" || true
-paso "E2 VRAM y transferencias"; $PYTHON scripts/02_vram.py all --max-gib 12 --reps "$REPS"
-paso "E3 matmul CPU vs GPU";     $PYTHON scripts/03_matmul.py --sizes $SIZES --reps "$REPS"
-
-if curl -s "${OLLAMA_HOST:-http://127.0.0.1:11434}/api/version" > /dev/null; then
-  paso "E4a LLM GPU vs CPU";      $PYTHON scripts/04_llm_bench.py --tag llm --models $MODELOS --reps "$LLM_REPS" --num-predict "$NPRED" --pull
-  paso "E4b descarga parcial";    $PYTHON scripts/04_llm_bench.py --tag offload --models "$PRIMERO" --modes --layers $CAPAS --reps 1 --num-predict "$NPRED"
-  paso "E4c hilos de CPU";        $PYTHON scripts/04_llm_bench.py --tag hilos --models "$PRIMERO" --modes --threads $HILOS --reps 1 --num-predict "$NPRED"
-  paso "E5 concurrencia";         $PYTHON scripts/05_concurrencia.py --model "$PRIMERO" --clients $CLIENTES --reps "$LLM_REPS" \
-                                    --server-parallel "${OLLAMA_NUM_PARALLEL:-desconocido}"
-  PROV=""; for m in $MODELOS; do PROV="$PROV ollama:$m"; done
-  paso "E6 local vs nube";        $PYTHON scripts/06_local_vs_nube.py --providers $PROV $NUBE --reps "$LLM_REPS"
-else
-  echo "AVISO: no hay servidor Ollama; se omiten E4, E5 y E6."
+OLLAMA_OK=no
+curl -s "${OLLAMA_HOST:-http://127.0.0.1:11434}/api/version" > /dev/null && OLLAMA_OK=si
+# Un modelo de Ollama cargado ocupa VRAM y consume energía: se descargan antes de medir.
+if [ "$OLLAMA_OK" = si ]; then
+  $PYTHON -c "import sys; sys.path.insert(0, 'scripts'); import ollama_client as oc; print('Modelos descargados de la VRAM:', oc.unload_all())" || true
 fi
 
-paso "E7 traza del kernel";      bash scripts/07_traza_kernel.sh "$RUN_DIR" || true
-paso "Análisis";                 $PYTHON scripts/analizar.py "$RUN_DIR"
+paso "Punto 1 · La GPU y su consumo en reposo"; $PYTHON scripts/01_gpu.py --reposo-s "$REPOSO" > /dev/null
+paso "Punto 2 · El driver y sus capas";        bash scripts/02_driver.sh "$RUN_DIR" > /dev/null
+paso "Punto 3 · Acceso a CUDA y VRAM";         $PYTHON scripts/03_vram.py --gib 2 --seconds "$HOLD"
+paso "Punto 4 · Matrices: CPU, GPU y Tensor Cores"
+$PYTHON scripts/04_matmul.py --sizes $SIZES --reps "$REPS" --warmup "$WARMUP"
+if command -v perf > /dev/null; then   # ciclos de reloj de la CPU contados por hardware
+  perf stat -e cycles,instructions -o "$RUN_DIR/perf_matmul_cpu.txt" \
+    $PYTHON -c "import torch; a=torch.randn(4096,4096); b=torch.randn(4096,4096); [torch.mm(a,b) for _ in range(3)]" \
+    || echo "perf stat falló (en Fedora puede requerir: sudo sysctl kernel.perf_event_paranoid=1)"
+fi
+
+if [ "$OLLAMA_OK" = si ]; then
+  paso "Punto 5 · Modelo de IA: GPU contra CPU"
+  $PYTHON scripts/05_ollama.py --models $MODELOS --reps "$LLM_REPS" --num-predict "$NPRED" --pull
+  PROV=""; for m in $MODELOS; do PROV="$PROV ollama:$m"; done
+  paso "Punto 7 · Local contra nube por tarea"
+  $PYTHON scripts/07_local_vs_nube.py --providers $PROV $NUBE --reps "$TAREAS_REPS"
+else
+  echo "AVISO: no hay servidor Ollama; se omiten los puntos 5 y 7."
+fi
+
+paso "Punto 6 · Modelos en un subvolumen Btrfs (verificación)"; bash scripts/06_btrfs.sh --verificar "$RUN_DIR" || true
+paso "Análisis"; $PYTHON scripts/analizar.py "$RUN_DIR"
 echo; echo "Listo: $RUN_DIR"

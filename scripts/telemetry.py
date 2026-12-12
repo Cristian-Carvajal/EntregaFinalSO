@@ -16,6 +16,7 @@ El muestreo corre en otro proceso para no competir por el GIL con la carga medid
 from __future__ import annotations
 
 import argparse
+import bisect
 import csv
 import glob
 import multiprocessing as mp
@@ -181,6 +182,24 @@ def _integrate(rows, key, t0, t1):
     """Integral trapezoidal de rows[key] entre t0 y t1 (unidades·s)."""
     pts = [(r["t"], r[key]) for r in rows if r.get(key) is not None and t0 <= r["t"] <= t1]
     return sum((b[0] - a[0]) * (a[1] + b[1]) / 2 for a, b in zip(pts, pts[1:])), len(pts)
+
+
+def energia_gpu_j(rows, t0, t1):
+    """Energía de la GPU entre t0 y t1, con la potencia interpolada en los dos extremos.
+
+    Sirve para ventanas más cortas que dos muestras, que summarize() deja sin dato.
+    """
+    pts = [(r["t"], r["gpu_w"]) for r in rows if r.get("gpu_w") is not None]
+    if len(pts) < 2 or t0 < pts[0][0] or t1 > pts[-1][0]:
+        return None
+
+    def w(t):
+        i = min(max(bisect.bisect_left(pts, (t,)), 1), len(pts) - 1)
+        (ta, wa), (tb, wb) = pts[i - 1], pts[i]
+        return wa + (wb - wa) * (t - ta) / (tb - ta)
+
+    v = [(t0, w(t0))] + [p for p in pts if t0 < p[0] < t1] + [(t1, w(t1))]
+    return round(sum((b[0] - a[0]) * (a[1] + b[1]) / 2 for a, b in zip(v, v[1:])), 2)
 
 
 def summarize(path: Path, t0: float, t1: float, rows: list[dict] | None = None) -> dict:

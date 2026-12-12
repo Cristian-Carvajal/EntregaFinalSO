@@ -1,23 +1,32 @@
-# Linux y la GPU NVIDIA: del driver a un modelo de IA local
+# Linux y la tarjeta gráfica NVIDIA: del driver a un modelo de IA local
 
-Proyecto final de Sistemas Operativos (2026-2). Mide qué hace Linux para que un programa use una GPU
-NVIDIA (módulo del kernel firmado, archivos de dispositivo, llamadas al sistema, memoria, energía) y
-cuánto cambian el rendimiento, la energía y el costo al ejecutar IA en la GPU local, en la CPU local
-o en la nube.
+Proyecto final de Sistemas Operativos (2026-2). Muestra con mediciones cómo Linux controla una GPU
+NVIDIA, desde el driver hasta un modelo de IA que corre en ella, y compara un modelo local con
+uno en la nube (Gemini) por tipo de tarea, como recomendó el profesor.
 
-- Propuesta: [docs/propuesta.md](docs/propuesta.md)
+- Propuesta aprobada: [docs/propuesta.pdf](docs/propuesta.pdf)
 - Informe técnico: [docs/informe.md](docs/informe.md)
-- Análisis de viabilidad: [docs/analisis_viabilidad.md](docs/analisis_viabilidad.md)
-- Hoja de ruta: [docs/hoja_de_ruta.md](docs/hoja_de_ruta.md)
-- Instalación (Fedora y WSL2): [docs/instalacion.md](docs/instalacion.md)
-- Guion de la sustentación: [docs/sustentacion.md](docs/sustentacion.md)
+- Instalación en Fedora y en WSL2: [docs/instalacion.md](docs/instalacion.md)
+
+## Qué se mide
+
+| Punto de la propuesta | Script | Qué mide |
+|---|---|---|
+| 1. La GPU y sus características | `scripts/01_gpu.py` | modelo, VRAM, capacidad de cómputo, SM, reloj máximo; estado P, potencia y reloj en reposo |
+| 2. El driver | `scripts/02_driver.sh` | módulo, versión, licencia, firma, Secure Boot, paquetes, `/dev/nvidia*`; `strace` de un programa CUDA |
+| 3. Acceso a CUDA y VRAM | `scripts/03_vram.py` | reserva de 2 GiB de VRAM vista por el driver (la misma que muestra `nvitop`) |
+| 4. CPU contra GPU | `scripts/04_matmul.py` | la misma multiplicación de matrices en CPU, GPU FP32, Tensor Cores (TF32, FP16) y GPU con copias |
+| 5. Modelo de IA | `scripts/05_ollama.py` | llama3.2:3b y gemma3:4b en GPU y en CPU: tokens/s, memoria en VRAM (`ollama ps`), J/token |
+| 6. Almacenamiento | `scripts/06_btrfs.sh` | los modelos en un subvolumen Btrfs propio, sin tocar particiones |
+| 7. Recomendaciones del profesor | `scripts/07_local_vs_nube.py` | 20 tareas verificables: acierto, latencia y costo, local contra `gemini-3.5-flash-lite` |
+
+Los puntos 1, 3, 4 y 5 registran además reloj, temperatura, potencia y uso de CPU (`scripts/telemetry.py`).
 
 ## Requisitos
 
-- Linux x86_64 con GPU NVIDIA y driver instalado (`nvidia-smi` funciona), o WSL2 con driver NVIDIA en Windows.
-- Python 3.10 o superior.
-- [Ollama](https://ollama.com) para E4–E6.
-- Opcional: `strace` y `perf` (E7), Btrfs (E8), credenciales de Claude o Gemini (E6 en la nube).
+- Linux x86_64 con GPU NVIDIA y driver instalado (`nvidia-smi` funciona), o WSL2 con el driver de NVIDIA en Windows.
+- Python 3.10 o superior y [Ollama](https://ollama.com).
+- Opcional: `strace` y `perf` (puntos 2 y 4), Btrfs (punto 6), clave de la API de Gemini (punto 7; el script también admite Claude).
 
 Pasos detallados en [docs/instalacion.md](docs/instalacion.md).
 
@@ -27,70 +36,70 @@ Pasos detallados en [docs/instalacion.md](docs/instalacion.md).
 bash scripts/setup.sh
 ```
 
-Prueba de humo (~10 minutos):
+Prueba de humo, con menos repeticiones y tamaños:
 
 ```bash
 bash scripts/run_all.sh rapido
 ```
 
-Corrida completa para el informe (~45 minutos en una GTX 1650 Ti):
+Corrida completa para el informe (19 minutos en la GTX 1650 Ti, sin nube):
 
 ```bash
-OLLAMA_NUM_PARALLEL=2 bash scripts/run_all.sh completo
+bash scripts/run_all.sh completo
 ```
 
-Con modelos en la nube en E6 (requiere `bash scripts/setup.sh --nube` y credenciales):
+Con Gemini en el punto 7 (requiere `bash scripts/setup.sh --nube` y la clave en `.env`, ver `.env.example`; suma unos 5 minutos):
 
 ```bash
-NUBE="claude:claude-opus-5-5 gemini:gemini-3.8-flash" bash scripts/run_all.sh completo
+NUBE="gemini:gemini-3.5-flash-lite" bash scripts/run_all.sh completo
 ```
 
-Cada corrida crea `results/<equipo>_<fecha>/` con los CSV crudos, la telemetría, `RESUMEN.md` y
-`figuras/`. Antes de cada corrida: cargador conectado, perfil de energía fijo, sin otros programas
-pesados. `run_all.sh` crea `results/<corrida>/notas.md` con las condiciones detectadas; completar a
-mano los campos marcados. No editar `run_all.sh` mientras corre: bash lee el script por partes.
+Agregar Gemini a una corrida que ya tiene los modelos locales, sin repetir lo medido:
 
-Corrida disponible: `results/Cristian_20261211-113443` (equipo de comparación, WSL2, GTX 1650 Ti).
+```bash
+.venv/bin/python scripts/07_local_vs_nube.py --providers gemini:gemini-3.5-flash-lite --out results/<corrida>
+```
 
-### Regenerar el análisis sin GPU
+Cada corrida crea `results/<equipo>_<fecha>/` con los datos crudos, `RESUMEN.md`, `figuras/` y
+`notas.md` (condiciones de la corrida; completar a mano los campos marcados). Antes de correr:
+cargador conectado, sin otros programas pesados. No editar `run_all.sh` mientras corre.
 
-Las tablas y figuras salen solo de los CSV, así que cualquiera puede verificarlas:
+Regenerar las tablas y figuras desde los datos crudos (no necesita GPU):
 
 ```bash
 .venv/bin/python scripts/analizar.py results/<corrida>
 ```
 
-Comparar dos equipos (por ejemplo Fedora nativo contra WSL2):
+Comparar los dos equipos:
 
 ```bash
-.venv/bin/python scripts/analizar.py results/<A> results/<B> --comparar results/comparacion
+.venv/bin/python scripts/analizar.py results/<fedora> results/<wsl2> --comparar results/comparacion
 ```
 
-## Experimentos
+## Demostración de la sustentación
 
-| ID | Script | Qué mide |
-|---|---|---|
-| E0 | `scripts/00_inventario.sh` | Pila instalada: módulo, versión, licencia, firma, Secure Boot, `/dev/nvidia*`, energía PCI |
-| E1 | `scripts/01_gpu_info.py` | GPU vista por CUDA y NVML: SM, VRAM, capacidad de cómputo, relojes, estado P |
-| E2 | `scripts/02_vram.py` | Reserva de VRAM hasta agotarla; ancho de banda con memoria paginable y fijada |
-| E3 | `scripts/03_matmul.py` | Multiplicación de matrices CPU, GPU FP32, GPU FP16 y GPU con copias; energía y ciclos estimados |
-| E4 | `scripts/04_llm_bench.py` | Ollama: GPU contra CPU (a), descarga parcial de capas (b), hilos de CPU (c) |
-| E5 | `scripts/05_concurrencia.py` | Clientes simultáneos: rendimiento agregado y latencia |
-| E6 | `scripts/06_local_vs_nube.py` | 20 tareas verificables: acierto, latencia, costo y energía, local contra Claude/Gemini |
-| E7 | `scripts/07_traza_kernel.sh` | `strace` (ioctl, mmap, archivos de dispositivo) y `perf stat` |
-| E8 | `scripts/08_btrfs_modelos.sh` | Modelos en un subvolumen Btrfs: plan, migración, instantánea, compresibilidad |
+Antes, comprobar que no falte nada (servidor de Ollama, modelo, `strace`, clave de la nube):
 
-Apoyo: `telemetry.py` (muestreo de GPU y CPU en un proceso aparte), `ollama_client.py`,
-`analizar.py`, `demo.sh` y `demo_llm.py` (demostración en vivo), `run_all.sh`.
+```bash
+bash scripts/demo.sh --revisar
+```
+
+Abrir `nvitop` en una terminal (`.venv/bin/nvitop`) y en otra:
+
+```bash
+bash scripts/demo.sh
+```
+
+Recorre los puntos de la propuesta paso a paso y termina con la misma pregunta al modelo local y a
+Gemini (`scripts/demo_nube.py`). Cada paso espera Enter. El paso de Btrfs solo aparece si la raíz es Btrfs.
 
 ## Estructura
 
 ```
-config/      prompts de E4, banco de tareas de E6, precios
-docs/        propuesta, informe, instalación, guion, hoja de ruta, análisis de viabilidad
-results/     una carpeta por corrida (datos crudos, RESUMEN.md, figuras)
-scripts/     experimentos, telemetría, análisis y demostración
+config/    prompts del punto 5, tareas del punto 7, precios de la nube y tarifa de energía
+docs/      propuesta aprobada, informe e instalación
+results/   una carpeta por corrida
+scripts/   un script por punto, telemetría, análisis y demostración
 ```
 
-Las lecturas del curso (`docs/lecturas/concurrencia/` y `docs/lecturas/unidades1y2/`) están excluidas
-del repositorio por derechos de autor; el PDF de la propuesta original sí se incluye.
+Las lecturas del curso (`docs/lecturas/`) están excluidas del repositorio por derechos de autor.

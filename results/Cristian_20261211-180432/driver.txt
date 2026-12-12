@@ -1,0 +1,61 @@
+
+===== Sistema =====
+$ cat /etc/os-release | head -4
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+$ uname -r
+6.6.87.2-microsoft-standard-WSL2
+$ grep -qi microsoft /proc/version && echo 'WSL2: sí (GPU paravirtualizada por Windows, /dev/dxg)' || echo 'WSL2: no (Linux nativo)'
+WSL2: sí (GPU paravirtualizada por Windows, /dev/dxg)
+$ lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core'
+CPU(s):                               8
+Model name:                           Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz
+Thread(s) per core:                   2
+Core(s) per socket:                   4
+$ free -h | head -2
+               total        used        free      shared  buff/cache   available
+Mem:           7.6Gi       675Mi       1.0Gi        10Mi       6.2Gi       7.0Gi
+
+===== Hardware PCI de la GPU y driver del kernel que la controla =====
+$ lspci -nnk 2>/dev/null | grep -A3 -Ei 'vga|3d controller' || echo 'lspci no disponible'
+lspci no disponible
+
+===== Módulos del kernel NVIDIA cargados =====
+$ lsmod | grep -E '^nvidia|^nouveau' || echo 'ningún módulo nvidia/nouveau cargado'
+ningún módulo nvidia/nouveau cargado
+$ cat /proc/driver/nvidia/version 2>/dev/null || echo '/proc/driver/nvidia no existe'
+/proc/driver/nvidia no existe
+
+===== Metadatos del módulo nvidia (versión, licencia, firma) =====
+$ modinfo -F version nvidia
+modinfo: ERROR: Module nvidia not found.
+$ modinfo -F license nvidia
+modinfo: ERROR: Module nvidia not found.
+$ modinfo -F filename nvidia
+modinfo: ERROR: Module nvidia not found.
+$ modinfo nvidia 2>/dev/null | grep -Ei '^(signer|sig_key|sig_hashalgo)'
+
+===== Secure Boot y claves propias (MOK) =====
+$ mokutil --sb-state 2>/dev/null || echo 'mokutil no disponible'
+mokutil no disponible
+$ mokutil --list-enrolled 2>/dev/null | grep -Ei 'subject|issuer' | head -6
+
+===== Cómo se instaló (paquetes del driver) =====
+$ rpm -qa 2>/dev/null | grep -Ei 'nvidia|akmod' | sort || true
+$ dpkg -l 2>/dev/null | grep -Ei 'nvidia' | awk '{print $2, $3}' | head -10 || true
+
+===== Driver de usuario (bibliotecas que cargan las aplicaciones) =====
+$ ldconfig -p | grep -E 'libcuda\.so|libnvidia-ml\.so' || ls /usr/lib/wsl/lib/ 2>/dev/null | grep -E 'libcuda|libnvidia-ml'
+	libnvidia-ml.so.1 (libc6,x86-64) => /usr/lib/wsl/lib/libnvidia-ml.so.1
+	libcuda.so.1 (libc6,x86-64) => /usr/lib/wsl/lib/libcuda.so.1
+
+===== Archivos de dispositivo (interfaz usuario → kernel) =====
+$ ls -l /dev/nvidia* /dev/dxg 2>/dev/null; true
+crw-rw-rw- 1 root root 10, 125 Dec 11 10:33 /dev/dxg
+
+===== nvidia-smi (consulta por NVML) =====
+$ nvidia-smi --query-gpu=name,driver_version,compute_cap,memory.total,pstate --format=csv
+name, driver_version, compute_cap, memory.total [MiB], pstate
+NVIDIA GeForce GTX 1650 Ti, 592.82, 7.5, 4096 MiB, P8

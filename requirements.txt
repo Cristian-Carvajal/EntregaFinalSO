@@ -1,4 +1,4 @@
-# Experimentos E1-E5 y análisis. torch se instala desde PyPI con su runtime CUDA incluido;
+# Puntos 1 a 7 y análisis. torch se instala desde PyPI con su runtime CUDA incluido;
 # el driver de NVIDIA debe estar instalado en el sistema (o en Windows, para WSL2).
 torch>=2.8
 numpy
@@ -8,5 +8,4 @@ nvidia-ml-py      # NVML: la misma biblioteca que usa nvidia-smi
 nvitop            # monitor tipo htop para la GPU
 psutil
 requests
-zstandard         # E8: medir compresibilidad de los modelos
 tabulate

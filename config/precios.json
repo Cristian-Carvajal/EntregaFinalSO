@@ -1,16 +1,16 @@
 {
-  "_descripcion": "Precios usados por E6 para calcular el costo por tarea. Antes de la corrida final, el equipo debe volver a consultar las fuentes y actualizar 'fecha_consulta'. Precios de API en USD por millón de tokens (MTok).",
+  "_descripcion": "Precios usados por el punto 7 para calcular el costo por tarea. Antes de la corrida final, el equipo debe volver a consultar las fuentes y actualizar 'fecha_consulta'. Precios de API en USD por millón de tokens (MTok).",
   "nube": {
     "claude-opus-5-5":   {"entrada_usd_mtok": 4.00, "salida_usd_mtok": 20.00, "fuente": "https://platform.claude.com/docs/en/about-claude/pricing", "fecha_consulta": "2026-12-11"},
     "claude-sonnet-5-5": {"entrada_usd_mtok": 2.00, "salida_usd_mtok": 10.00, "fuente": "https://platform.claude.com/docs/en/about-claude/pricing", "fecha_consulta": "2026-12-11"},
     "claude-haiku-5-5":  {"entrada_usd_mtok": 0.10, "salida_usd_mtok": 0.50, "nota": "prompts de hasta 100.000 tokens", "fuente": "https://platform.claude.com/docs/en/about-claude/pricing", "fecha_consulta": "2026-12-11"},
     "gemini-3.8-flash":  {"entrada_usd_mtok": 0.75, "salida_usd_mtok": 3.75, "nota": "tiene nivel gratuito; según la página, sube a 1.50/7.50 el 2027-01-01", "fuente": "https://aistudio.google.com/docs/pricing", "fecha_consulta": "2026-12-11"},
-    "gemini-3.5-flash-lite": {"entrada_usd_mtok": 0.30, "salida_usd_mtok": 2.50, "nota": "tiene nivel gratuito", "fuente": "https://aistudio.google.com/docs/pricing", "fecha_consulta": "2026-12-11"}
+    "gemini-3.5-flash-lite": {"entrada_usd_mtok": 0.30, "salida_usd_mtok": 2.50, "nota": "tiene nivel gratuito; la salida incluye los tokens de razonamiento", "fuente": "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite", "fecha_consulta": "2026-12-11"}
   },
   "local": {
-    "tarifa_energia_cop_kwh": null,
-    "_nota_tarifa": "Completar con la tarifa de energía de la factura del integrante dueño del equipo (COP por kWh), con su fuente y fecha.",
-    "tasa_cop_por_usd": null,
-    "_nota_tasa": "Completar con la TRM del día de la corrida (fuente: Banco de la República) para comparar en la misma moneda."
+    "tarifa_energia_cop_kwh": 1062.80,
+    "_nota_tarifa": "Referencia pública, no la factura del equipo: costo unitario residencial de EPM, noviembre de 2026, nivel I, activos de EPM (estrato 4: sin subsidio ni contribución). https://www.epm.com.co/content/dam/epm/clientes-y-usuarios/energia/tarifas-energia/Tarifas%202026/11.PublicacionTarifasNoviembre182026_ANT_OM.pdf",
+    "tasa_cop_por_usd": 3530.93,
+    "_nota_tasa": "TRM vigente el 2026-12-11 (Superintendencia Financiera, en datos.gov.co): https://www.datos.gov.co/resource/32sa-8pi3.json"
   }
 }

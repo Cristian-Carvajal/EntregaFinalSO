@@ -1,0 +1,39 @@
+{
+  "equipo": {
+    "host": "Cristian",
+    "fecha": "2026-12-11T18:04:50",
+    "kernel": "6.6.87.2-microsoft-standard-WSL2",
+    "python": "3.12.3",
+    "wsl": true,
+    "os": "Ubuntu 24.04.5 LTS",
+    "cpu": "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+    "gpu": "NVIDIA GeForce GTX 1650 Ti, 592.82, 4096 MiB",
+    "energia_ac": "1",
+    "perfil_energia": "desconocido"
+  },
+  "gib_pedidos": 2.0,
+  "vram_usada_antes_mib": 694,
+  "gpu": "NVIDIA GeForce GTX 1650 Ti",
+  "capacidad_computo": "7.5",
+  "sm": 16,
+  "vram_total_cuda_mib": 4095,
+  "vram_libre_cuda_mib": 3290,
+  "vram_usada_con_contexto_mib": 749,
+  "t_reserva_s": 0.1067,
+  "vram_usada_reservado_mib": 2805,
+  "proceso_con_reserva": {
+    "lista_disponible": true,
+    "procesos_en_gpu": 1,
+    "este_proceso_listado": true,
+    "vram_de_este_proceso_mib": null
+  },
+  "vram_usada_liberado_mib": 757,
+  "proceso_tras_liberar": {
+    "lista_disponible": true,
+    "procesos_en_gpu": 1,
+    "este_proceso_listado": true,
+    "vram_de_este_proceso_mib": null
+  },
+  "contexto_cuda_mib": 55,
+  "incremento_por_reserva_mib": 2056
+}
