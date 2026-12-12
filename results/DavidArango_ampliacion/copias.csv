@@ -1,0 +1,10 @@
+caso,n,mib_por_matriz,ms_mediana,ms_q1,ms_q3,reps,fallos_de_pagina_mediana
+"subir una matriz, RAM normal",8192,256,22.49,22.23,22.91,20,0.0
+"subir una matriz, RAM fijada",8192,256,9.57,9.55,9.58,20,0.0
+"bajar una matriz, RAM nueva",8192,256,130.96,129.67,135.67,20,65537.0
+"bajar una matriz, RAM reutilizada",8192,256,23.31,23.04,23.92,20,0.0
+"bajar una matriz, RAM fijada",8192,256,9.49,9.46,9.56,20,0.0
+solo multiplicar en la GPU,8192,256,48.22,48.01,48.31,20,0.0
+"subir + multiplicar + bajar, RAM nueva (punto 4)",8192,256,220.05,218.24,225.31,20,65537.0
+"subir + multiplicar + bajar, RAM reutilizada",8192,256,113.27,112.51,115.19,20,0.0
+"subir + multiplicar + bajar, RAM fijada",8192,256,74.11,73.84,74.24,20,0.0

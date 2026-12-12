@@ -1,0 +1,35 @@
+{
+  "equipo": {
+    "host": "DavidArango",
+    "fecha": "2026-12-11T23:54:45",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "python": "3.12.16",
+    "wsl": true,
+    "os": "Ubuntu 26.04.1 LTS",
+    "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 5070, 621.40, 12227 MiB",
+    "energia_ac": "desconocido",
+    "perfil_energia": "desconocido"
+  },
+  "args": {
+    "pruebas": [
+      "capas",
+      "razonar"
+    ],
+    "out": "results/DavidArango_ampliacion",
+    "reps": 3,
+    "modelo_capas": [
+      "gemma3:4b"
+    ],
+    "modelos": [
+      "llama3.2:3b",
+      "gemma3:4b",
+      "llama3.1:8b"
+    ],
+    "nube": [
+      "gemini-3.5-flash-lite"
+    ]
+  },
+  "ollama": "0.40.22",
+  "sistema_razonar": "Primero razona paso a paso y de forma breve. Después escribe una última línea que empiece con 'RESPUESTA:' seguida solo de la respuesta, en el formato que se pide. Las indicaciones de formato de la pregunta se aplican únicamente a esa línea."
+}
